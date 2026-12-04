@@ -19,7 +19,7 @@ export class EcProtocol {
  }
  async key(row,col,value){
   if(!Number.isInteger(row)||row<0||row>=this.device.rows||!Number.isInteger(col)||col<0||col>=this.device.cols)throw Error('矩阵位置无效');
-  if(value!==undefined){if(!Number.isInteger(value)||value<0||value>1024)throw Error('基准范围为 0–1024');await this.request(false,6,[row,col,value&255,value>>8])}
+  if(value!==undefined){if(!Number.isInteger(value)||value<0||value>1024)throw Error('基准范围为 0–1024');await this.request(false,6,[row,col,value&255,value>>8]);return value}
   const a=await this.request(true,6,[row,col]);if(a[3]!==row||a[4]!==col)throw Error('单键响应位置不匹配');return new DataView(a.buffer,a.byteOffset,a.byteLength).getInt16(5,true);
  }
  async saveCalibration(matrix){

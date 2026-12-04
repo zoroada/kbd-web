@@ -16,7 +16,7 @@ export class Transport {
    const p=this.pending;
    // VIA responses echo the command; buffer replies also echo offset and length.
    if([0x14,0x15].includes(p.bytes[0])&&a[0]===255){this.pending=null;p.resolve(a);return}
-   if([0x14,0x15].includes(p.bytes[0])&&(a[1]!==p.bytes[1]||a[2]!==p.bytes[2]||(p.bytes[2]===4&&[3,4,5].some(i=>a[i]!==p.bytes[i]))||(p.bytes[2]===6&&[3,4].some(i=>a[i]!==p.bytes[i]))))return;
+   if([0x14,0x15].includes(p.bytes[0])&&(a[1]!==p.bytes[1]||a[2]!==p.bytes[2]||(p.bytes[2]===4&&[3,4,5].some(i=>a[i]!==p.bytes[i]))||([6,7].includes(p.bytes[2])&&[3,4].some(i=>a[i]!==p.bytes[i]))))return;
    if(p.bytes[0]!==254&&(a[0]!==p.bytes[0]||([14,18].includes(a[0])&&[1,2,3].some(i=>a[i]!==p.bytes[i]))))return;
    this.pending=null;p.resolve(a);
   });

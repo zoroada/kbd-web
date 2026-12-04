@@ -1,4 +1,4 @@
-import {mountEcCalibration} from './ec-calibration.js?v=ec-offset-limits-19';
+import {mountEcCalibration} from './ec-calibration.js?v=ec-key-navigation-28';
 import {parseVil,stringifyVil,vilToSnapshot,snapshotToVil} from './vil-file.js';
 import {saveFile} from './file-save.js';
 import {mountLighting} from './lighting.js';
@@ -12,7 +12,7 @@ import {parseLayout,keyShape,layoutBounds,parseLayoutFile,layoutChoices,changeLa
 import {mountPalette} from './palette.js?v=modifier-template-2';
 // SPDX-License-Identifier: GPL-2.0-or-later
 import {createLabeler,encoderDirection} from './key-labels.js';
-import {Transport,Keyboard,integer,u16,read16} from './protocol.js?v=ec-live-26-11';
+import {Transport,Keyboard,integer,u16,read16} from './protocol.js?v=ec-peak-20';
 const $=s=>document.querySelector(s), el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
 let userKeys=[],bootDevice=null;
 let kb=null,previewDefinition=null,previewOptions=0,page=0,layer=0,selected=null,keydefs=[],codes={},macros=[],matrixTimer=null,matrixStart=null,testedKeys=new Set(),busy=false,settingsSchema,officialLabels={},encoderValues=new Map(),label=()=>'';

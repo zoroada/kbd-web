@@ -1,0 +1,87 @@
+单键 ADC 最大值扩展（未自动修改固件源码）
+网页入口：点击键帽 → 测试按下最大值。
+协议：自定义通道0，ID7，SET=0x14，GET=0x15，32字节，小端。
+SET [14,00,07,row,col]：选择/重置该键峰值。
+GET [15,00,07,row,col]：读取当前值和峰值。
+回复 byte5..6 当前 ADC，byte7..8 峰值，byte9=0x45，byte10=0x50。
+签名用于识别旧固件无操作回显，必须同时返回。
+不写EEPROM、不触发基准校准。
+
+1. 在 ec_switch_matrix.c 增加以下运行状态和函数：
+
+static bool ec_peak_enabled;
+static uint8_t ec_peak_row, ec_peak_col;
+static int16_t ec_peak_current, ec_peak_max;
+
+bool ec_peak_reset(uint8_t row, uint8_t col) {
+    if (row >= MATRIX_ROWS || col >= MATRIX_COLS) return false;
+    ec_peak_enabled = false;
+    ec_peak_row = row;
+    ec_peak_col = col;
+    ec_peak_current = sw_value[row][col];
+    ec_peak_max = ec_peak_current;
+    ec_peak_enabled = true;
+    return true;
+}
+bool ec_peak_read(uint8_t row, uint8_t col, int16_t *current, int16_t *peak) {
+    if (!ec_peak_enabled || row != ec_peak_row || col != ec_peak_col) return false;
+    *current = ec_peak_current;
+    *peak = ec_peak_max;
+    return true;
+}
+
+在 ec_update_key() 开头增加（在每轮采样后执行）：
+
+if (ec_peak_enabled && row == ec_peak_row && col == ec_peak_col) {
+    ec_peak_current = sw_value;
+    if (sw_value > ec_peak_max) ec_peak_max = sw_value;
+    if (f_sw_value > ec_peak_max) ec_peak_max = f_sw_value;
+}
+
+注：这里 sw_value、f_sw_value 是 ec_update_key 的 int16_t 参数。
+上面的 ec_peak_reset 放在文件级 sw_value 数组声明之后。
+如果采样与USB命令在不同线程执行，需使用工程现有锁保护这些共享状态；
+不要只加 volatile，当作线程同步使用。
+
+2. ec_switch_matrix.h 增加：
+
+bool ec_peak_reset(uint8_t row, uint8_t col);
+bool ec_peak_read(uint8_t row, uint8_t col, int16_t *current, int16_t *peak);
+
+3. VIA 参数枚举增加 id_key_peak = 7。
+via_config_set_value 的 switch 增加：
+
+case id_key_peak: {
+    if (!ec_peak_reset(value_data[0], value_data[1])) {
+        data[0] = id_unhandled;
+        break;
+    }
+    /* data 是完整USB包+2，因此 data[7] 对应USB byte9 */
+    data[7] = 0x45;
+    data[8] = 0x50;
+    break;
+}
+
+via_config_get_value 的 switch 增加：
+
+case id_key_peak: {
+    int16_t current, peak;
+    if (!ec_peak_read(value_data[0], value_data[1], &current, &peak)) {
+        data[0] = id_unhandled;
+        break;
+    }
+    value_data[2] = (uint8_t)current;
+    value_data[3] = (uint8_t)((uint16_t)current >> 8);
+    value_data[4] = (uint8_t)peak;
+    value_data[5] = (uint8_t)((uint16_t)peak >> 8);
+    value_data[6] = 0x45;
+    value_data[7] = 0x50;
+    break;
+}
+
+4. via_custom_value_command_kb 在分发此ID前要求 length >= 11，
+并将内部 data[2] == id_unhandled 转为整包 data[0] = id_unhandled。
+继续沿用 raw_hid_receive 末尾的应答，不要重复 raw_hid_send。
+网页停止测试后保留结果，固件仅在RAM中保留最后选中键的峰值。
+
+此文件是接入片段，需要合入固件编译后才支持网页测试；尚未实机验证。

@@ -1,4 +1,5 @@
-import {EcProtocol,normalizeAdc} from './ec-protocol.js?v=ec-little-endian-5';
+import {openPeakTest} from './ec-peak.js?v=key-navigation-8';
+import {EcProtocol,normalizeAdc} from './ec-protocol.js?v=live-id6-6';
 import {parseLayout,visibleLayout,layoutBounds,keyShape} from './layout.js?v=compound-keys-2';
 export function parseAdcJson(text,rows,cols) {
  let data;try{data=JSON.parse(text)}catch{throw Error('JSON 格式无效，请按示例填写，例如 {"0,0":100}')}
@@ -25,6 +26,7 @@ async function mountAdcBoard(parent,device,make,notice,run) {
  const keys=visibleLayout(parseLayout(device.definition),device.definition.layouts.labels||[],device.layoutOptions).filter(k=>!k.encoder),bounds=layoutBounds(keys),unit=61.2,gap=6;
  board.style.width=bounds.width*unit+'px';board.style.height=bounds.height*unit+'px';
  const cache=device.ecAdcData||(device.ecAdcData={}),cells=[];
+ const peaks=device.ecPeakValues||(device.ecPeakValues={});
  const offsets=device.ecAdcOffsets||(device.ecAdcOffsets={actuation:200,release:100});
  for(const k of keys){const b=make('div','—','key ec-adc-key');Object.assign(b.style,{left:(k.x-bounds.minX)*unit+'px',top:(k.y-bounds.minY)*unit+'px',width:k.w*unit-gap+'px',height:k.h*unit-gap+'px'});
   const shape=keyShape(k,unit,gap);let legend=b;
@@ -34,7 +36,7 @@ async function mountAdcBoard(parent,device,make,notice,run) {
  }
  const metrics=[['actuation','触发'],['release','释放'],['baseline','基准']];const ranges=[];
 
- const draw=()=>{for(const {k,b,legend} of cells){legend.replaceChildren();const descriptions=[];for(const [kind,name] of metrics.filter(([kind])=>kind==='baseline')){const baseline=cache.baseline?.[k.row]?.[k.col],value=kind==='baseline'?(baseline===undefined?undefined:normalizeAdc(baseline)):baseline===undefined?undefined:Math.min(1024,baseline+offsets[kind]),row=make('span',null,'ec-adc-metric ec-adc-'+kind);row.append(make('strong',value===undefined?'—':String(value)));legend.append(row);descriptions.push(`${name} ${value===undefined?'未读取':value}`)}b.title=`矩阵 ${k.row},${k.col} · ${descriptions.join(' · ')}`;b.setAttribute('aria-label',b.title)}status.textContent=metrics.some(([kind])=>cache[kind])?'显示基准 ADC 数据。':'尚未读取 ADC 数据；“—”表示无数据。'};
+ const draw=()=>{for(const {k,b,legend} of cells){legend.replaceChildren();const descriptions=[];for(const [kind,name] of metrics.filter(([kind])=>kind==='baseline')){const baseline=cache.baseline?.[k.row]?.[k.col],value=kind==='baseline'?(baseline===undefined?undefined:normalizeAdc(baseline)):baseline===undefined?undefined:Math.min(1024,baseline+offsets[kind]),row=make('span',null,'ec-adc-metric ec-adc-'+kind);row.append(make('strong',value===undefined?'—':String(value)));legend.append(row);descriptions.push(`${name} ${value===undefined?'未读取':value}`)}const peak=peaks[`${k.row},${k.col}`];if(peak!==undefined){legend.append(make('span',String(peak),'ec-key-peak'));descriptions.push(`按下最大值 ${peak}`)}b.title=`矩阵 ${k.row},${k.col} · ${descriptions.join(' · ')}`;b.setAttribute('aria-label',b.title)}status.textContent=metrics.some(([kind])=>cache[kind])?'显示基准 ADC 数据。':'尚未读取 ADC 数据；“—”表示无数据。'};
  const sliders=make('div',null,'ec-offset-sliders');
  const syncLimits=()=>{for(const item of ranges){const isAct=item.kind==='actuation';const min=isAct?Math.max(60,Math.ceil((offsets.release+1)/10)*10):50;const max=isAct?1020:Math.min(1010,Math.floor((offsets.actuation-1)/10)*10);item.range.min=min;item.range.max=Math.max(min,max);item.range.disabled=min>max;item.range.value=offsets[item.kind];item.output.textContent='+'+offsets[item.kind]}};
  for(const [kind,name] of metrics.slice(0,2)){
@@ -48,7 +50,17 @@ async function mountAdcBoard(parent,device,make,notice,run) {
  const refresh=async()=>{status.textContent='正在读取基准 ADC…';const baseline=await api.baselines(),actuation=await api.offset(2),release=await api.offset(3);cache.baseline=baseline;offsets.actuation=actuation;offsets.release=release;syncLimits();draw()};
  const saveCalibration=make('button','保存校准 ADC');saveCalibration.disabled=true;saveCalibration.onclick=()=>run(async()=>{saveCalibration.disabled=true;try{calibrationState.textContent='正在写入 ADC…';cache.baseline=await api.saveCalibration(cache.baseline);draw();calibrationState.textContent='ADC 已发送，标记指令已应答';notice('网页当前基准 ADC 已分包发送，随后已发送标记 0x45434231。')}finally{saveCalibration.disabled=false}});const actions=make('div',null,'ec-adc-actions');toolbar.append(actions);actions.append(calibrate,saveCalibration);
  const reload=make('button','读取 ADC');reload.onclick=()=>run(async()=>{reload.disabled=true;try{await refresh();notice('已读取基准 ADC，未执行校准。')}finally{reload.disabled=false}});actions.append(reload);reload.className='ec-reload';
- for(const {k,b} of cells){b.tabIndex=0;b.setAttribute('role','button');const edit=()=>{const dialog=make('dialog',null,'ec-calibration-reminder'),input=make('input'),save=make('button','保存','primary'),cancel=make('button','取消');input.type='number';input.min=0;input.max=1024;input.value=cache.baseline?.[k.row]?.[k.col]===undefined?'':normalizeAdc(cache.baseline[k.row][k.col]);input.setAttribute('aria-label','基准 ADC');dialog.append(make('h3',`按键 ${k.row},${k.col} · 基准 ADC`),input,cancel,save);document.body.append(dialog);cancel.onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove(),{once:true});save.onclick=()=>run(async()=>{if(input.value==='')throw Error('请填写基准 ADC');const value=await api.key(k.row,k.col,Number(input.value));cache.baseline??=Array.from({length:device.rows},()=>[]);cache.baseline[k.row][k.col]=value;draw();dialog.close();notice('单键基准已写入并读取确认。')});dialog.showModal();input.focus()};b.onclick=edit;b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();edit()}}}
+ const keyEditors=[];
+ for(const [index,{k,b}] of cells.entries()){
+  b.tabIndex=0;b.setAttribute('role','button');
+  const edit=()=>openPeakTest({api,row:k.row,col:k.col,baseline:cache.baseline?.[k.row]?.[k.col],parent:section,make,notice,run,onPrevious:index>0?()=>keyEditors[index-1]():undefined,onNext:index<cells.length-1?()=>keyEditors[index+1]():undefined,
+   onSample:({peak})=>{peaks[`${k.row},${k.col}`]=peak;draw()},
+   onReset:()=>{delete peaks[`${k.row},${k.col}`];draw()},
+   onSave:value=>{cache.baseline??=Array.from({length:device.rows},()=>[]);cache.baseline[k.row][k.col]=value;draw();notice('单键基准写入指令已应答。')}
+  });
+  keyEditors.push(edit);b.onclick=edit;b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();edit()}};
+ }
+
  draw();await refresh();saveCalibration.disabled=false;
 
 }
