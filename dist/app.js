@@ -1,3 +1,4 @@
+import {ReceiverProtocol,ReceiverTransport} from './receiver.js?v=receiver-boot-7';
 import {mountEcCalibration} from './ec-calibration.js?v=ec-key-navigation-28';
 import {parseVil,stringifyVil,vilToSnapshot,snapshotToVil} from './vil-file.js';
 import {saveFile} from './file-save.js';
@@ -15,18 +16,45 @@ import {createLabeler,encoderDirection} from './key-labels.js';
 import {Transport,Keyboard,integer,u16,read16} from './protocol.js?v=ec-peak-20';
 const $=s=>document.querySelector(s), el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
 let userKeys=[],bootDevice=null;
+let receiver=null,receiverInfo=null;
 let kb=null,previewDefinition=null,previewOptions=0,page=0,layer=0,selected=null,keydefs=[],codes={},macros=[],matrixTimer=null,matrixStart=null,testedKeys=new Set(),busy=false,settingsSchema,officialLabels={},encoderValues=new Map(),label=()=>'';
-const pages=[['⌘','按键映射'],['↻','旋钮'],['≋','宏'],['☼','灯光'],['♧','Tap Dance'],['⌗','组合键'],['⇄','按键覆盖'],['↪','替代重复键'],['⚙','QMK 设置'],['▦','布局与测试'],['◇','安全与配置'],['◉','静电容校准']];
+const pages=[['⌘','按键映射'],['↻','旋钮'],['≋','宏'],['☼','灯光'],['♧','Tap Dance'],['⌗','组合键'],['⇄','按键覆盖'],['↪','替代重复键'],['⚙','QMK 设置'],['▦','布局与测试'],['◇','安全与配置'],['◉','静电容校准'],['⌁','接收器']];
 function log(s){$('#log').textContent=`${new Date().toLocaleTimeString()} ${s}\n`+$('#log').textContent}function notice(s){$('#notice').textContent=s;const local=$('#security-notice');if(local)local.textContent=s;log(s)}
 async function run(fn){if(busy)return;busy=true;document.body.setAttribute('aria-busy','true');try{await fn()}catch(e){notice('操作失败：'+e.message);console.error(e)}finally{busy=false;document.body.removeAttribute('aria-busy')}}
 function button(text,fn,cls=''){const b=el('button',cls,text);b.onclick=()=>run(fn);return b}let currentPaletteTab='Basic';let editorHost=null;function panel(title){const p=el('div','panel');if(title)p.append(el('h3','',title));(editorHost||$('#content')).append(p);return p}function field(parent,title,value,max=65535){const d=el('div','field'),i=el('input');i.type='number';i.min=0;i.max=max;i.value=value;d.append(el('label','',title),i);parent.append(d);return i}function select(parent,items,value){const s=el('select');items.forEach(([v,t])=>{const o=el('option','',t);o.value=v;s.append(o)});s.value=value;parent.append(s);return s}const hex=n=>'0x'+n.toString(16).padStart(4,'0');function parse(s){s=String(s).trim();if(s in codes)return codes[s];return integer(s)}
 async function loadCodes(){codes=await (await fetch(`keycodes-v${kb.version>=6?6:5}.json`)).json();officialLabels=await (await fetch('vial-labels.json')).json();userKeys=installUserKeycodes(codes,officialLabels,kb.definition);label=createLabeler(codes,officialLabels);keydefs=parseLayout(kb.definition);installDeviceCache(kb);testedKeys.clear();encoderValues.clear();selected=null;layer=0}
 function stopMatrix(){if(matrixTimer){clearInterval(matrixTimer);matrixTimer=null}}
 installMatrixInputGuard(window,()=>matrixTimer!==null);
-async function render(){stopMatrix();$('#disconnect').disabled=!kb;$('#bootloader').disabled=!kb;$('#device-safety').disabled=!kb;$('#security-button').disabled=false;if(!kb)$('#security-dialog')?.close();$('#content').replaceChildren();$('#crumb').textContent=pages[page][1];document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('active',Number(b.dataset.page)===page));if(!kb&&previewDefinition){renderLayoutPreview();return}if(!kb){$('#title').textContent='连接键盘或加载布局 JSON';$('#subtitle').textContent='通过 USB 连接设备，或打开本地 JSON 预览布局。';document.body.classList.remove('device-ready');const p=panel();p.classList.add('empty');p.append(button('连接键盘',connect,'primary'));return}document.body.classList.add('device-ready');$('#title').textContent=kb.definition.name||'你的键盘工作台';$('#subtitle').textContent=`设备已连接 · 写入操作实时保存到键盘 · ${kb.rows} × ${kb.cols} 矩阵 · ${kb.layers} 层 · Vial ${kb.version}`;if(page===0)await keymap();else if(page===1)await encoders();else if(page===2)await entryOverview('Macro');else if(page===3)await lighting();else if(page===4||page===5)await entryOverview(page===4?'Tap Dance':'Combo');else if(page>=6&&page<=7)await dynamicUI(page-4);else if(page===8)await settings();else if(page===9)await layoutUI();else if(page===11)await mountEcCalibration($('#content'),kb,{run,notice});else await security()}
+async function render(){document.body.classList.toggle('receiver-page',page===12);stopMatrix();$('#disconnect').disabled=!kb;$('#bootloader').disabled=!kb;$('#device-safety').disabled=!kb;$('#security-button').disabled=false;if(!kb)$('#security-dialog')?.close();$('#content').replaceChildren();$('#crumb').textContent=pages[page][1];document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('active',Number(b.dataset.page)===page));if(page===12){receiverPage();return}if(!kb&&previewDefinition){renderLayoutPreview();return}if(!kb){$('#title').textContent='连接键盘或加载布局 JSON';$('#subtitle').textContent='通过 USB 连接设备，或打开本地 JSON 预览布局。';document.body.classList.remove('device-ready');const p=panel();p.classList.add('empty');p.append(button('连接键盘',connect,'primary'));return}document.body.classList.add('device-ready');$('#title').textContent=kb.definition.name||'你的键盘工作台';$('#subtitle').textContent=`设备已连接 · 写入操作实时保存到键盘 · ${kb.rows} × ${kb.cols} 矩阵 · ${kb.layers} 层 · Vial ${kb.version}`;if(page===0)await keymap();else if(page===1)await encoders();else if(page===2)await entryOverview('Macro');else if(page===3)await lighting();else if(page===4||page===5)await entryOverview(page===4?'Tap Dance':'Combo');else if(page>=6&&page<=7)await dynamicUI(page-4);else if(page===8)await settings();else if(page===9)await layoutUI();else if(page===11)await mountEcCalibration($('#content'),kb,{run,notice});else await security()}
 pages.forEach(([icon,name],i)=>{const b=button(`${icon}　${name}`,async()=>{page=i;await render()});if(![1,2,4,5,6,7,10].includes(i))$('nav').append(b);b.dataset.page=i});
 const securityButton=button('文件',openFileMenu);securityButton.id='security-button';securityButton.disabled=false;
 const headerStart=el('div','header-start'),crumb=$('header>span');crumb.before(headerStart);headerStart.append(crumb,securityButton);
+const receiverButton=button('接收器',async()=>{page=12;await render()});receiverButton.id='receiver-button';$('#connect').before(receiverButton);
+async function connectReceiver(){
+ if(!navigator.hid)throw Error('请使用桌面 Chrome 或 Edge 连接接收器');
+ const devices=await navigator.hid.requestDevice({filters:[{vendorId:0x8888,usagePage:0xff60,usage:0x61}]});if(!devices.length)return;
+ const dev=devices[0];if(dev.vendorId!==0x8888)throw Error('请选择 VID 为 0x8888 的接收器');if(receiver){await receiver.close();receiver=null;receiverInfo=null}
+ if(kb?.t.device===dev){stopMatrix();kb.t.dead=true;if(dev.opened)await dev.close();kb=null;$('#status').textContent='未连接'}
+ try{if(!dev.opened)await dev.open();receiver=new ReceiverTransport(dev,{onLog:log});receiverInfo=await new ReceiverProtocol(receiver).readInfo();notice('已读取接收器版本与当前通道。')}catch(e){if(receiver)await receiver.close().catch(()=>{});else if(dev.opened)await dev.close().catch(()=>{});receiver=null;receiverInfo=null;throw e}finally{if(page===12)await render()}
+}
+function receiverPage(){
+ document.body.classList.add('device-ready');$('#title').textContent=receiver?.device.productName||'接收器';$('#subtitle').textContent='独立读取接收器固件版本与当前无线通道。';
+ const card=panel('接收器信息'),grid=el('div','receiver-info-grid');card.classList.add('receiver-panel');
+ for(const [name,value] of [['连接状态',receiver&&!receiver.dead?'已连接':'未连接'],['接收器版本',receiverInfo?.version??'—']]){const item=el('div','receiver-info-item');item.append(el('span','muted',name),el('strong','',value));grid.append(item)}
+ const channelCard=el('div','receiver-info-item');channelCard.append(el('span','muted','当前通道'));const channels=el('div','receiver-channels');
+ for(let channel=0;channel<3;channel++){
+  const selected=receiverInfo?.channel===channel,b=button(`通道 ${channel+1}`,async()=>{
+   if(receiverInfo?.channel===channel)return;
+   const device=receiver;try{const actual=await new ReceiverProtocol(device).setChannel(channel);if(receiver===device){receiverInfo.channel=actual;notice(`已切换到通道 ${actual+1}。`)}}finally{if(page===12)await render()}
+  },selected?'receiver-channel active':'receiver-channel');b.disabled=!receiver||receiver.dead;b.setAttribute('aria-pressed',String(selected));channels.append(b);
+ }
+ channelCard.append(channels);if(receiverInfo&&![0,1,2].includes(receiverInfo.channel))channelCard.append(el('small','muted',`设备返回通道：${receiverInfo.channel}`));grid.insertBefore(channelCard,grid.children[1]);
+ card.append(grid);if(receiverInfo)card.append(el('p','muted',`协议版本：${receiverInfo.protocol}`));
+ const actions=el('div','toolbar');const connectButton=button(receiver?'重新连接接收器':'连接接收器',connectReceiver,'primary'),readButton=button('读取版本与通道',async()=>{try{receiverInfo=await new ReceiverProtocol(receiver).readInfo();notice('接收器信息已更新。')}finally{if(page===12)await render()}}),disconnectButton=button('断开接收器',async()=>{await receiver.close();receiver=null;receiverInfo=null;notice('接收器已断开。');await render()});readButton.disabled=!receiver||receiver.dead;disconnectButton.disabled=!receiver;
+ const bootButton=button('进入 Boot 模式',async()=>{const device=receiver;try{await device.sendBootloader();notice('已发送接收器 Boot 指令，请使用固件工具刷写。')}finally{if(receiver===device){await device.close().catch(()=>{});receiver=null;receiverInfo=null}if(page===12)await render()}});bootButton.disabled=!receiver||receiver.dead;
+ actions.append(connectButton,readButton,bootButton,disconnectButton,button('返回键盘',async()=>{page=0;await render()}));card.append(actions);
+}
+navigator.hid?.addEventListener('disconnect',e=>{if(receiver?.device===e.device){const old=receiver;receiver=null;receiverInfo=null;old.close().catch(()=>{});notice(old.booting?'接收器在 Boot 指令后断开，请使用固件工具刷写。':'接收器已断开。');if(page===12)render()}});
 function openFileMenu(){return openSecurity()}
 function fileActions(parent){
  const actions=el('div','file-actions');
@@ -70,7 +98,7 @@ async function rebootToBootloader(){
   notice('已发送进入 Boot 模式指令，设备将断开并重新枚举。');
  }finally{bootDevice=null}
 }
-async function connect(){if(!navigator.hid)throw Error('浏览器不支持 WebHID，请使用桌面 Chrome 或 Edge');const ds=await navigator.hid.requestDevice({filters:[{usagePage:0xff60,usage:0x61}]});if(!ds.length)return;stopMatrix();const dev=ds[0];if(kb?.t?.device?.opened)await kb.t.device.close();kb=null;previewDefinition=null;notice('正在读取键盘定义与键位…');try{await dev.open();const next=new Keyboard(new Transport(dev,{onRetry:({command,attempt,total})=>log(`通讯超时，重传 0x${command.toString(16)}（${attempt}/${total}）`)}));await next.init();kb=next;await loadCodes();$('#status').textContent=dev.productName||'已连接';$('#connect').textContent='重新连接';notice('已读取真实设备。选择按键后，在下方选择键码写入。');await render()}catch(e){await dev.close().catch(()=>{});kb=null;await render();throw e}}
+async function connect(){if(!navigator.hid)throw Error('浏览器不支持 WebHID，请使用桌面 Chrome 或 Edge');const ds=await navigator.hid.requestDevice({filters:[{usagePage:0xff60,usage:0x61}],exclusionFilters:[{vendorId:0x8888}]});if(!ds.length)return;stopMatrix();const dev=ds[0];if(dev.vendorId===0x8888)throw Error('这是接收器，请进入接收器页面连接');if(receiver?.device===dev){await receiver.close();receiver=null;receiverInfo=null}if(kb?.t?.device?.opened)await kb.t.device.close();kb=null;previewDefinition=null;notice('正在读取键盘定义与键位…');try{await dev.open();const next=new Keyboard(new Transport(dev,{onRetry:({command,attempt,total})=>log(`通讯超时，重传 0x${command.toString(16)}（${attempt}/${total}）`)}));await next.init();kb=next;await loadCodes();$('#status').textContent=dev.productName||'已连接';$('#connect').textContent='重新连接';notice('已读取真实设备。选择按键后，在下方选择键码写入。');await render()}catch(e){await dev.close().catch(()=>{});kb=null;await render();throw e}}
 async function disconnect(){
  const device=kb;if(!device)return;
  stopMatrix();matrixStart=null;device.t.dead=true;
