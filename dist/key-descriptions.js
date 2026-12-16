@@ -27,10 +27,24 @@ export function describeKey(name,display='',original={}){
 export function attachKeyHint(button,meaning,identity=''){
  const text=meaning+(identity?'\n'+identity:'');button.title=text;
  button.setAttribute('aria-description',text);
- // Native title supports mouse hover; a shared visible hint also supports keyboard focus.
- button.addEventListener('pointerenter',()=>showHint(button,text));
- button.addEventListener('focus',()=>showHint(button,text));
- button.addEventListener('pointerleave',hideHint);button.addEventListener('blur',hideHint);button.addEventListener('click',hideHint);
+}
+// One set of listeners per palette, shared across its tabs.
+export function installKeyHints(root){
+ const parentOf=target=>target?.closest?.('[aria-description]');
+ function show(event){
+  const button=parentOf(event.target);
+  if(button&&!button.contains(event.relatedTarget))showHint(button,button.getAttribute('aria-description'));
+ }
+ function leave(event){
+  const button=parentOf(event.target);
+  if(button&&!button.contains(event.relatedTarget))hideHint();
+ }
+ root.addEventListener('pointerover',show);
+ root.addEventListener('focusin',show);
+ root.addEventListener('pointerout',leave);
+ root.addEventListener('focusout',leave);
+ root.addEventListener('click',hideHint);
+ return hideHint;
 }
 let tip;
 function hideHint(){if(tip)tip.hidden=true}

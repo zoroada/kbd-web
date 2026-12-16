@@ -1,0 +1,201 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 260">
+<defs>
+<linearGradient id="case" x2=".7" y2="1"><stop stop-color="#fdfefe"/><stop offset=".5" stop-color="#ced4dc"/><stop offset="1" stop-color="#eef2f6"/></linearGradient>
+<linearGradient id="cap" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#f4f6fa"/></linearGradient>
+<linearGradient id="blue" x2="0" y2="1"><stop stop-color="#409eff"/><stop offset="1" stop-color="#0070ee"/></linearGradient>
+</defs>
+<rect x="17" y="24" width="626" height="225" rx="18" fill="#8793a3"/>
+<rect x="17" y="19" width="626" height="227" rx="18" fill="#b9c0c8"/>
+<rect x="17" y="14" width="626" height="229" rx="18" fill="url(#case)" stroke="#aeb6c1"/>
+<g font-family="-apple-system,Helvetica,sans-serif" font-size="13" text-anchor="middle" fill="#454e5d">
+<g transform="translate(32.5 30)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#blue)" stroke="#0c75df"/>
+<text x="17.5" y="22" font-size="11" fill="white">esc</text>
+</g>
+<g transform="translate(72.5 30)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">1</text>
+</g>
+<g transform="translate(112.5 30)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">2</text>
+</g>
+<g transform="translate(152.5 30)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">3</text>
+</g>
+<g transform="translate(192.5 30)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">4</text>
+</g>
+<g transform="translate(232.5 30)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">5</text>
+</g>
+<g transform="translate(272.5 30)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">6</text>
+</g>
+<g transform="translate(312.5 30)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">7</text>
+</g>
+<g transform="translate(352.5 30)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">8</text>
+</g>
+<g transform="translate(392.5 30)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">9</text>
+</g>
+<g transform="translate(432.5 30)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">0</text>
+</g>
+<g transform="translate(472.5 30)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">-</text>
+</g>
+<g transform="translate(512.5 30)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">=</text>
+</g>
+<g transform="translate(552.5 30)"><rect y="1" width="75" height="36" rx="6" fill="#929ca9"/><rect width="75" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="37.5" y="22" font-size="11" fill="#464f5d">delete</text>
+</g>
+<g transform="translate(32.5 70)"><rect y="1" width="55.0" height="36" rx="6" fill="#929ca9"/><rect width="55.0" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="27.5" y="22" font-size="11" fill="#464f5d">tab</text>
+</g>
+<g transform="translate(92.5 70)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">Q</text>
+</g>
+<g transform="translate(132.5 70)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">W</text>
+</g>
+<g transform="translate(172.5 70)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">E</text>
+</g>
+<g transform="translate(212.5 70)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">R</text>
+</g>
+<g transform="translate(252.5 70)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">T</text>
+</g>
+<g transform="translate(292.5 70)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">Y</text>
+</g>
+<g transform="translate(332.5 70)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">U</text>
+</g>
+<g transform="translate(372.5 70)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">I</text>
+</g>
+<g transform="translate(412.5 70)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">O</text>
+</g>
+<g transform="translate(452.5 70)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">P</text>
+</g>
+<g transform="translate(492.5 70)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">[</text>
+</g>
+<g transform="translate(532.5 70)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">]</text>
+</g>
+<g transform="translate(572.5 70)"><rect y="1" width="55.0" height="36" rx="6" fill="#929ca9"/><rect width="55.0" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="27.5" y="22" font-size="14" fill="#464f5d">↵</text>
+</g>
+<g transform="translate(32.5 110)"><rect y="1" width="65.0" height="36" rx="6" fill="#929ca9"/><rect width="65.0" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="32.5" y="22" font-size="11" fill="#464f5d">caps lock</text>
+</g>
+<g transform="translate(102.5 110)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">A</text>
+</g>
+<g transform="translate(142.5 110)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">S</text>
+</g>
+<g transform="translate(182.5 110)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">D</text>
+</g>
+<g transform="translate(222.5 110)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">F</text>
+</g>
+<g transform="translate(262.5 110)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">G</text>
+</g>
+<g transform="translate(302.5 110)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">H</text>
+</g>
+<g transform="translate(342.5 110)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">J</text>
+</g>
+<g transform="translate(382.5 110)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">K</text>
+</g>
+<g transform="translate(422.5 110)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">L</text>
+</g>
+<g transform="translate(462.5 110)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">;</text>
+</g>
+<g transform="translate(502.5 110)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">&#x27;</text>
+</g>
+<g transform="translate(542.5 110)"><rect y="1" width="85.0" height="36" rx="6" fill="#929ca9"/><rect width="85.0" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="42.5" y="22" font-size="11" fill="#464f5d">return</text>
+</g>
+<g transform="translate(32.5 150)"><rect y="1" width="85.0" height="36" rx="6" fill="#929ca9"/><rect width="85.0" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="42.5" y="22" font-size="11" fill="#464f5d">shift</text>
+</g>
+<g transform="translate(122.5 150)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">Z</text>
+</g>
+<g transform="translate(162.5 150)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">X</text>
+</g>
+<g transform="translate(202.5 150)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">C</text>
+</g>
+<g transform="translate(242.5 150)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">V</text>
+</g>
+<g transform="translate(282.5 150)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">B</text>
+</g>
+<g transform="translate(322.5 150)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">N</text>
+</g>
+<g transform="translate(362.5 150)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">M</text>
+</g>
+<g transform="translate(402.5 150)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">,</text>
+</g>
+<g transform="translate(442.5 150)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">.</text>
+</g>
+<g transform="translate(482.5 150)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">/</text>
+</g>
+<g transform="translate(522.5 150)"><rect y="1" width="105.0" height="36" rx="6" fill="#929ca9"/><rect width="105.0" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="52.5" y="22" font-size="11" fill="#464f5d">shift</text>
+</g>
+<g transform="translate(32.5 190)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="11" fill="#464f5d">fn</text>
+</g>
+<g transform="translate(72.5 190)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">⌃</text>
+</g>
+<g transform="translate(112.5 190)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">⌥</text>
+</g>
+<g transform="translate(152.5 190)"><rect y="1" width="45.0" height="36" rx="6" fill="#929ca9"/><rect width="45.0" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="22.5" y="22" font-size="14" fill="#464f5d">⌘</text>
+</g>
+<g transform="translate(202.5 190)"><rect y="1" width="215.0" height="36" rx="6" fill="#929ca9"/><rect width="215.0" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+</g>
+<g transform="translate(382.5 190)"><rect y="1" width="45.0" height="36" rx="6" fill="#929ca9"/><rect width="45.0" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="22.5" y="22" font-size="14" fill="#464f5d">⌘</text>
+</g>
+<g transform="translate(432.5 190)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">⌥</text>
+</g>
+<g transform="translate(472.5 190)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">←</text>
+</g>
+<g transform="translate(512.5 190)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">↑</text>
+</g>
+<g transform="translate(552.5 190)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">↓</text>
+</g>
+<g transform="translate(592.5 190)"><rect y="1" width="35" height="36" rx="6" fill="#929ca9"/><rect width="35" height="35" rx="6" fill="url(#cap)" stroke="#bbc2cc"/>
+<text x="17.5" y="22" font-size="14" fill="#464f5d">→</text>
+</g></g></svg>

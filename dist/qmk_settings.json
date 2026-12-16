@@ -1,91 +1,426 @@
 {
-    "tabs": [
+  "tabs": [
+    {
+      "name": "Magic",
+      "fields": [
         {
-            "name": "Magic",
-            "fields": [
-                { "type": "boolean", "title": "Swap Caps Lock and Left Control", "qsid": 21, "width": 4, "bit": 0 },
-                { "type": "boolean", "title": "Treat Caps Lock as Control", "qsid": 21, "width": 4, "bit": 1 },
-                { "type": "boolean", "title": "Swap Left Alt and GUI", "qsid": 21, "width": 4, "bit": 2 },
-                { "type": "boolean", "title": "Swap Right Alt and GUI", "qsid": 21, "width": 4, "bit": 3 },
-                { "type": "boolean", "title": "Disable the GUI keys", "qsid": 21, "width": 4, "bit": 4 },
-                { "type": "boolean", "title": "Swap ` and Escape", "qsid": 21, "width": 4, "bit": 5 },
-                { "type": "boolean", "title": "Swap \\ and Backspace", "qsid": 21, "width": 4, "bit": 6 },
-                { "type": "boolean", "title": "Enable N-key rollover", "qsid": 21, "width": 4, "bit": 7 },
-                { "type": "boolean", "title": "Swap Left Control and GUI", "qsid": 21, "width": 4, "bit": 8 },
-                { "type": "boolean", "title": "Swap Right Control and GUI", "qsid": 21, "width": 4, "bit": 9 }
-            ]
+          "type": "boolean",
+          "title": "Swap Caps Lock and Left Control",
+          "qsid": 21,
+          "width": 4,
+          "bit": 0,
+          "zh": "交换大小写锁定键与左 Ctrl"
         },
         {
-            "name": "Grave Escape",
-            "fields": [
-                { "type": "boolean", "title": "Always send Escape if Alt is pressed", "qsid": 1, "bit": 0 },
-                { "type": "boolean", "title": "Always send Escape if Control is pressed", "qsid": 1, "bit": 1 },
-                { "type": "boolean", "title": "Always send Escape if GUI is pressed", "qsid": 1, "bit": 2 },
-                { "type": "boolean", "title": "Always send Escape if Shift is pressed", "qsid": 1, "bit": 3 }
-            ]
+          "type": "boolean",
+          "title": "Treat Caps Lock as Control",
+          "qsid": 21,
+          "width": 4,
+          "bit": 1,
+          "zh": "将大小写锁定键用作 Ctrl，原 Ctrl 仍可使用"
         },
         {
-            "name": "Tap-Hold",
-            "fields": [
-                { "type": "integer", "title": "Tapping Term", "qsid": 7, "min": 0, "max": 10000, "width": 2 },
-
-                { "type": "boolean", "title": "Permissive Hold", "qsid": 8, "bit": 0 },
-                { "type": "boolean", "title": "Ignore Mod Tap Interrupt", "qsid": 8, "bit": 1 },
-                { "type": "boolean", "title": "Tapping Force Hold", "qsid": 8, "bit": 2 },
-                { "type": "boolean", "title": "Retro Tapping", "qsid": 8, "bit": 3 },
-
-                { "type": "boolean", "title": "Permissive Hold", "qsid": 22 },
-                { "type": "boolean", "title": "Hold On Other Key Press", "qsid": 23 },
-                { "type": "boolean", "title": "Retro Tapping", "qsid": 24 },
-                { "type": "integer", "title": "Quick Tap Term", "qsid": 25, "min": 0, "max": 10000, "width": 2 },
-
-                { "type": "integer", "title": "Tap Code Delay", "qsid": 18, "min": 0, "max": 1000, "width": 2 },
-                { "type": "integer", "title": "Tap Hold Caps Delay", "qsid": 19, "min": 0, "max": 1000, "width": 2 },
-                { "type": "integer", "title": "Tapping Toggle", "qsid": 20, "min": 0, "max": 100, "width": 1 },
-
-                { "type": "boolean", "title": "Chordal Hold", "qsid": 26 },
-                { "type": "integer", "title": "Flow Tap", "qsid": 27, "min": 0, "max": 10000, "width": 2 }
-            ]
+          "type": "boolean",
+          "title": "Swap Left Alt and GUI",
+          "qsid": 21,
+          "width": 4,
+          "bit": 2,
+          "zh": "交换左 Alt 与左系统键（Win / Command）"
         },
         {
-            "name": "Auto Shift",
-            "fields": [
-                { "type": "boolean", "title": "Enable", "qsid": 3, "bit": 0 },
-                { "type": "boolean", "title": "Enable for modifiers", "qsid": 3, "bit": 1 },
-                { "type": "integer", "title": "Timeout", "qsid": 4, "min": 0, "max": 1000, "width": 2 },
-                { "type": "boolean", "title": "Do not Auto Shift special keys", "qsid": 3, "bit": 2 },
-                { "type": "boolean", "title": "Do not Auto Shift numeric keys", "qsid": 3, "bit": 3 },
-                { "type": "boolean", "title": "Do not Auto Shift alpha characters", "qsid": 3, "bit": 4 },
-                { "type": "boolean", "title": "Enable keyrepeat", "qsid": 3, "bit": 5 },
-                { "type": "boolean", "title": "Disable keyrepeat when timeout is exceeded", "qsid": 3, "bit": 6 }
-            ]
+          "type": "boolean",
+          "title": "Swap Right Alt and GUI",
+          "qsid": 21,
+          "width": 4,
+          "bit": 3,
+          "zh": "交换右 Alt 与右系统键（Win / Command）"
         },
         {
-            "name": "Combo",
-            "fields": [
-                { "type": "integer", "title": "Time out period for combos", "qsid": 2, "min": 0, "max": 10000, "width": 2 }
-            ]
+          "type": "boolean",
+          "title": "Disable the GUI keys",
+          "qsid": 21,
+          "width": 4,
+          "bit": 4,
+          "zh": "禁用左右系统键（Win / Command）"
         },
         {
-            "name": "One Shot Keys",
-            "fields": [
-                { "type": "integer", "title": "Tapping this number of times holds the key until tapped once again", "qsid": 5, "min": 0, "max": 50, "width": 1 },
-                { "type": "integer", "title": "Time (in ms) before the one shot key is released", "qsid": 6, "min": 0, "max": 60000, "width": 2 }
-            ]
+          "type": "boolean",
+          "title": "Swap ` and Escape",
+          "qsid": 21,
+          "width": 4,
+          "bit": 5,
+          "zh": "交换反引号键与 Esc"
         },
         {
-            "name": "Mouse keys",
-            "fields": [
-                { "type": "integer", "title": "Delay between pressing a movement key and cursor movement", "qsid": 9, "min": 0, "max": 10000, "width": 2 },
-                { "type": "integer", "title": "Time between cursor movements in milliseconds", "qsid": 10, "min": 0, "max": 10000, "width": 2 },
-                { "type": "integer", "title": "Step size", "qsid": 11, "min": 0, "max": 1000, "width": 2 },
-                { "type": "integer", "title": "Maximum cursor speed at which acceleration stops", "qsid": 12, "min": 0, "max": 1000, "width": 2 },
-                { "type": "integer", "title": "Time until maximum cursor speed is reached", "qsid": 13, "min": 0, "max": 1000, "width": 2 },
-                { "type": "integer", "title": "Delay between pressing a wheel key and wheel movement", "qsid": 14, "min": 0, "max": 10000, "width": 2 },
-                { "type": "integer", "title": "Time between wheel movements", "qsid": 15, "min": 0, "max": 10000, "width": 2 },
-                { "type": "integer", "title": "Maximum number of scroll steps per scroll action", "qsid": 16, "min": 0, "max": 1000, "width": 2 },
-                { "type": "integer", "title": "Time until maximum scroll speed is reached", "qsid": 17, "min": 0, "max": 1000, "width": 2 }
-            ]
+          "type": "boolean",
+          "title": "Swap \\ and Backspace",
+          "qsid": 21,
+          "width": 4,
+          "bit": 6,
+          "zh": "交换反斜杠键与退格键"
+        },
+        {
+          "type": "boolean",
+          "title": "Enable N-key rollover",
+          "qsid": 21,
+          "width": 4,
+          "bit": 7,
+          "zh": "启用全键无冲，允许同时上报更多按键"
+        },
+        {
+          "type": "boolean",
+          "title": "Swap Left Control and GUI",
+          "qsid": 21,
+          "width": 4,
+          "bit": 8,
+          "zh": "交换左 Ctrl 与左系统键（Win / Command）"
+        },
+        {
+          "type": "boolean",
+          "title": "Swap Right Control and GUI",
+          "qsid": 21,
+          "width": 4,
+          "bit": 9,
+          "zh": "交换右 Ctrl 与右系统键（Win / Command）"
         }
-    ]
+      ],
+      "zh": "键位交换"
+    },
+    {
+      "name": "Grave Escape",
+      "fields": [
+        {
+          "type": "boolean",
+          "title": "Always send Escape if Alt is pressed",
+          "qsid": 1,
+          "bit": 0,
+          "zh": "按住 Alt 时，双功能键始终发送 Esc"
+        },
+        {
+          "type": "boolean",
+          "title": "Always send Escape if Control is pressed",
+          "qsid": 1,
+          "bit": 1,
+          "zh": "按住 Ctrl 时，双功能键始终发送 Esc"
+        },
+        {
+          "type": "boolean",
+          "title": "Always send Escape if GUI is pressed",
+          "qsid": 1,
+          "bit": 2,
+          "zh": "按住系统键（Win / Command）时，双功能键始终发送 Esc"
+        },
+        {
+          "type": "boolean",
+          "title": "Always send Escape if Shift is pressed",
+          "qsid": 1,
+          "bit": 3,
+          "zh": "按住 Shift 时，双功能键始终发送 Esc"
+        }
+      ],
+      "zh": "Esc 双功能键"
+    },
+    {
+      "name": "Tap-Hold",
+      "fields": [
+        {
+          "type": "integer",
+          "title": "Tapping Term",
+          "qsid": 7,
+          "min": 0,
+          "max": 10000,
+          "width": 2,
+          "zh": "点按判定时间（毫秒），数值越大，越容易判为点按"
+        },
+        {
+          "type": "boolean",
+          "title": "Permissive Hold",
+          "qsid": 8,
+          "bit": 0,
+          "zh": "按住双功能键期间完整按下并松开另一键，提前判为长按"
+        },
+        {
+          "type": "boolean",
+          "title": "Ignore Mod Tap Interrupt",
+          "qsid": 8,
+          "bit": 1,
+          "zh": "按下其他键时，暂不把双功能修饰键判为长按"
+        },
+        {
+          "type": "boolean",
+          "title": "Tapping Force Hold",
+          "qsid": 8,
+          "bit": 2,
+          "zh": "点按后立即再次按住，使用长按功能而非重复点按"
+        },
+        {
+          "type": "boolean",
+          "title": "Retro Tapping",
+          "qsid": 8,
+          "bit": 3,
+          "zh": "单独长按后松开，期间未按其他键时仍执行点按"
+        },
+        {
+          "type": "boolean",
+          "title": "Permissive Hold",
+          "qsid": 22,
+          "zh": "按住双功能键期间完整按下并松开另一键，提前判为长按"
+        },
+        {
+          "type": "boolean",
+          "title": "Hold On Other Key Press",
+          "qsid": 23,
+          "zh": "按下另一键时立即判为长按，无需等到松开"
+        },
+        {
+          "type": "boolean",
+          "title": "Retro Tapping",
+          "qsid": 24,
+          "zh": "单独长按后松开，期间未按其他键时仍执行点按"
+        },
+        {
+          "type": "integer",
+          "title": "Quick Tap Term",
+          "qsid": 25,
+          "min": 0,
+          "max": 10000,
+          "width": 2,
+          "zh": "快速连按时间（毫秒），在此时间内再次按住可重复点按"
+        },
+        {
+          "type": "integer",
+          "title": "Tap Code Delay",
+          "qsid": 18,
+          "min": 0,
+          "max": 1000,
+          "width": 2,
+          "zh": "模拟点按时，按下到松开之间的延迟（毫秒）"
+        },
+        {
+          "type": "integer",
+          "title": "Tap Hold Caps Delay",
+          "qsid": 19,
+          "min": 0,
+          "max": 1000,
+          "width": 2,
+          "zh": "模拟点按大小写锁定键时的延迟（毫秒）"
+        },
+        {
+          "type": "integer",
+          "title": "Tapping Toggle",
+          "qsid": 20,
+          "min": 0,
+          "max": 100,
+          "width": 1,
+          "zh": "连续点按多少次后锁定目标图层"
+        },
+        {
+          "type": "boolean",
+          "title": "Chordal Hold",
+          "qsid": 26,
+          "zh": "根据左右手判断组合，同手连按优先判为点按"
+        },
+        {
+          "type": "integer",
+          "title": "Flow Tap",
+          "qsid": 27,
+          "min": 0,
+          "max": 10000,
+          "width": 2,
+          "zh": "连续输入判定时间（毫秒），快速打字时优先执行点按"
+        }
+      ],
+      "zh": "点按与长按"
+    },
+    {
+      "name": "Auto Shift",
+      "fields": [
+        {
+          "type": "boolean",
+          "title": "Enable",
+          "qsid": 3,
+          "bit": 0,
+          "zh": "长按按键时自动输入对应的 Shift 字符"
+        },
+        {
+          "type": "boolean",
+          "title": "Enable for modifiers",
+          "qsid": 3,
+          "bit": 1,
+          "zh": "同时按住修饰键时也启用自动 Shift"
+        },
+        {
+          "type": "integer",
+          "title": "Timeout",
+          "qsid": 4,
+          "min": 0,
+          "max": 1000,
+          "width": 2,
+          "zh": "按住多久后触发自动 Shift（毫秒）"
+        },
+        {
+          "type": "boolean",
+          "title": "Do not Auto Shift special keys",
+          "qsid": 3,
+          "bit": 2,
+          "zh": "特殊符号键不使用自动 Shift"
+        },
+        {
+          "type": "boolean",
+          "title": "Do not Auto Shift numeric keys",
+          "qsid": 3,
+          "bit": 3,
+          "zh": "数字键不使用自动 Shift"
+        },
+        {
+          "type": "boolean",
+          "title": "Do not Auto Shift alpha characters",
+          "qsid": 3,
+          "bit": 4,
+          "zh": "字母键不使用自动 Shift"
+        },
+        {
+          "type": "boolean",
+          "title": "Enable keyrepeat",
+          "qsid": 3,
+          "bit": 5,
+          "zh": "允许按住按键时重复输入"
+        },
+        {
+          "type": "boolean",
+          "title": "Disable keyrepeat when timeout is exceeded",
+          "qsid": 3,
+          "bit": 6,
+          "zh": "超过自动 Shift 判定时间后停止重复输入"
+        }
+      ],
+      "zh": "自动 Shift"
+    },
+    {
+      "name": "Combo",
+      "fields": [
+        {
+          "type": "integer",
+          "title": "Time out period for combos",
+          "qsid": 2,
+          "min": 0,
+          "max": 10000,
+          "width": 2,
+          "zh": "组合键的按键需在此时间内按下（毫秒）"
+        }
+      ],
+      "zh": "组合键"
+    },
+    {
+      "name": "One Shot Keys",
+      "fields": [
+        {
+          "type": "integer",
+          "title": "Tapping this number of times holds the key until tapped once again",
+          "qsid": 5,
+          "min": 0,
+          "max": 50,
+          "width": 1,
+          "zh": "连续点按多少次后锁定，再点按一次解除"
+        },
+        {
+          "type": "integer",
+          "title": "Time (in ms) before the one shot key is released",
+          "qsid": 6,
+          "min": 0,
+          "max": 60000,
+          "width": 2,
+          "zh": "一次性按键等待下一次输入的有效时间（毫秒）"
+        }
+      ],
+      "zh": "一次性按键"
+    },
+    {
+      "name": "Mouse keys",
+      "fields": [
+        {
+          "type": "integer",
+          "title": "Delay between pressing a movement key and cursor movement",
+          "qsid": 9,
+          "min": 0,
+          "max": 10000,
+          "width": 2,
+          "zh": "按住移动键后，光标开始连续移动前的延迟（毫秒）"
+        },
+        {
+          "type": "integer",
+          "title": "Time between cursor movements in milliseconds",
+          "qsid": 10,
+          "min": 0,
+          "max": 10000,
+          "width": 2,
+          "zh": "光标每次移动之间的间隔（毫秒）"
+        },
+        {
+          "type": "integer",
+          "title": "Step size",
+          "qsid": 11,
+          "min": 0,
+          "max": 1000,
+          "width": 2,
+          "zh": "光标每次移动的基础步长"
+        },
+        {
+          "type": "integer",
+          "title": "Maximum cursor speed at which acceleration stops",
+          "qsid": 12,
+          "min": 0,
+          "max": 1000,
+          "width": 2,
+          "zh": "光标加速的速度上限"
+        },
+        {
+          "type": "integer",
+          "title": "Time until maximum cursor speed is reached",
+          "qsid": 13,
+          "min": 0,
+          "max": 1000,
+          "width": 2,
+          "zh": "光标加速到最高速度所需的移动次数"
+        },
+        {
+          "type": "integer",
+          "title": "Delay between pressing a wheel key and wheel movement",
+          "qsid": 14,
+          "min": 0,
+          "max": 10000,
+          "width": 2,
+          "zh": "按住滚轮键后，开始连续滚动前的延迟（毫秒）"
+        },
+        {
+          "type": "integer",
+          "title": "Time between wheel movements",
+          "qsid": 15,
+          "min": 0,
+          "max": 10000,
+          "width": 2,
+          "zh": "滚轮每次滚动之间的间隔（毫秒）"
+        },
+        {
+          "type": "integer",
+          "title": "Maximum number of scroll steps per scroll action",
+          "qsid": 16,
+          "min": 0,
+          "max": 1000,
+          "width": 2,
+          "zh": "每次滚动的最大步数"
+        },
+        {
+          "type": "integer",
+          "title": "Time until maximum scroll speed is reached",
+          "qsid": 17,
+          "min": 0,
+          "max": 1000,
+          "width": 2,
+          "zh": "滚轮加速到最高速度所需的滚动次数"
+        }
+      ],
+      "zh": "鼠标键"
+    }
+  ]
 }

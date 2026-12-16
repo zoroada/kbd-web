@@ -1,0 +1,224 @@
+/* Light desktop workspace */
+:root{
+ --ink:#1c1c1e;--accent:#007aff;--line:#151b281a;--secondary:#63636a;
+ --surface:#fff;--control:#e9e9ed;--shadow:0 1px 2px #0000000a,0 0 0 1px #161b240d;
+ accent-color:var(--accent);color-scheme:light
+}
+body{background:#f5f5f7;color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+aside{background:linear-gradient(160deg,#edf1f7 0%,#e8eaf0 50%,#eeeeF4);border-right:1px solid var(--line);overflow:auto;padding:20px 12px}
+.brand{display:flex;align-items:center;gap:9px;font-size:18px;letter-spacing:-.55px;font-weight:650;padding-inline:8px}
+.brand svg{width:32px;height:32px;filter:drop-shadow(0 1px 1px #193a7829)}
+aside small{letter-spacing:0;color:#696d77;font-size:12px;font-weight:600;margin:30px 12px 6px}
+aside nav button{display:flex;align-items:center;gap:10px;min-height:36px;padding:7px 12px;margin:3px 0;color:#23252b;font-size:14px;border-radius:8px}
+aside nav svg{width:19px;height:19px;fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+aside nav button:hover{background:#0c18350a;color:var(--ink)}
+aside nav button.active{background:var(--accent);color:white;font-weight:500}
+aside nav button.active svg{stroke:white}
+aside .release-links,aside .release-links a{color:#666b75}
+@media(min-width:901px){
+ aside{display:flex;flex-direction:column;width:206px}
+ aside footer{position:static;margin-top:auto;padding:14px 0 0;text-align:center;border-top:1px solid var(--line)}
+ main{margin-left:206px;padding:0 24px 20px}
+}
+header{gap:12px;flex-wrap:wrap;min-height:62px;border-color:var(--line);padding:12px 0;color:var(--ink)}
+main:has(.panel.empty)>header,.receiver-page main>header{display:none}
+main>header{justify-content:flex-end}
+header>.connected-name{grid-column:2}
+header:has(.connected-name)>div:last-child{grid-column:3}
+@media(max-width:740px){header:has(.connected-name)>div:last-child{grid-column:1/-1}}
+header div{gap:8px}
+main>header:has(.connected-name){display:grid;grid-template-columns:1fr minmax(0,max-content) 1fr;margin-bottom:12px;border-bottom:0}
+header:has(.connected-name)>div:last-child{justify-self:end;justify-content:flex-end}
+header:has(.connected-name)+.intro{display:none}
+.device-ready #title.connected-name{display:flex;align-items:center;gap:10px;margin:0;max-width:42vw;padding:5px 20px;border-radius:999px;background:#e1edff;color:#162e50;font-size:26px;font-weight:700;line-height:1.3;letter-spacing:-.5px;overflow-wrap:anywhere}
+@media(max-width:740px){
+ main>header:has(.connected-name){grid-template-columns:auto 1fr}
+ .device-ready #title.connected-name{grid-area:2/1/3/-1;justify-self:center;max-width:100%}
+}
+.connected-name::before{content:"";flex:none;width:11px;height:11px;border-radius:50%;background:#30b756}
+button,.file-picker,.file-action{color:#252529;border-color:#00000021;border-radius:7px}
+:is(header,.mapping-options,.actions,.toolbar,.welcome-actions,.security-dialog-header,.qmk-settings-actions,.ec-key-edit-row,.ec-key-test-footer,.boot-actions,.lighting-actions,.receiver-channels) button:not(.primary,.active),.file-picker,.file-action{
+ background:linear-gradient(white,#fdfdfd);box-shadow:0 1px 2px #0000000d
+}
+button.primary{background:linear-gradient(#198aff,#0073ed);color:#fff;border-color:#0873e7;box-shadow:inset 0 1px #ffffff26,0 1px 2px #086cdb26}
+button.primary:enabled:hover{background:#006be1;color:white}
+button:enabled:active,.file-picker:active{filter:brightness(.93)}
+button:disabled{opacity:.46}
+:focus-visible{outline:3px solid #007aff66;outline-offset:2px}
+input:not([type=range],[type=checkbox],[type=color],[type=file]),select,textarea{color:var(--ink);border-color:#00000026;box-shadow:inset 0 1px 2px #00000008;border-radius:7px}
+.panel{border:1px solid transparent;border-radius:14px;box-shadow:var(--shadow);padding:20px}
+.panel>h3:first-child{margin-top:0}
+.device-ready .intro{margin:15px 0}
+.intro p,.muted,dialog p{color:var(--secondary)}
+#notice{background:#e6f1ff;color:#20528b;border:1px solid #007aff21;padding:9px 14px;border-radius:10px}
+.boardWrap{background:#e5e7ec;border:1px solid #00000010;border-radius:12px}
+dialog{color:var(--ink);background:#f6f6f8;border:1px solid #0002;border-radius:16px;box-shadow:0 22px 64px #151a283d,0 2px 8px #0001,inset 0 1px white}
+dialog::backdrop{background:#11172240}
+.receiver-panel .receiver-info-item{background:#f6f6f8;border:1px solid var(--line);border-radius:12px}
+.receiver-channel.active{background:#ff8200;color:white;border-color:#df6e00}
+
+main:has(.panel.empty) .intro,main:has(.panel.empty) header :is(#connect,#disconnect){display:none}
+#content .panel.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:min(75vh,760px);padding:44px 0;background:none;border:0;box-shadow:none;text-align:center}
+.welcome-copy{width:min(100%,420px)}
+.welcome-copy h2{font-size:clamp(25px,2vw,32px);letter-spacing:-.8px;margin:0 0 10px}
+.welcome-copy p{color:var(--secondary);font-size:14px;line-height:1.7;margin:0 auto 23px;max-width:380px;text-wrap:balance}
+.welcome-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.welcome-actions>*{display:inline-flex;align-items:center;justify-content:center;padding:8px 18px;border-radius:9px;margin:0;cursor:pointer;font-size:14px}
+.panel.empty img{width:min(88%,490px);height:auto;margin-bottom:30px;filter:drop-shadow(0 11px 10px #2530491c)}
+@media(max-width:900px){
+ aside{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border:0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+ aside nav{display:flex;overflow:auto;margin:0;gap:4px}aside nav button{flex:none;margin:0}
+ main{padding-top:0}
+}
+
+main{box-sizing:border-box}
+main>header,main>.intro,main>#notice,main>#content{max-width:1480px;margin-inline:auto}
+header button,.toolbar button,.actions button,.file-action,dialog button:not(.palette-key,.key){font-weight:500}
+header button{padding:5px 12px;font-size:13px}
+.device-ready .intro>div{align-items:center;gap:8px 18px}
+.device-ready .intro h1{font-size:21px;letter-spacing:-.5px;margin:0}
+.device-ready .intro p{font-size:13px}
+#notice{display:flex;align-items:center;gap:10px;font-size:13px}
+#notice:empty{display:none}
+#notice:before{content:'i';flex:none;text-align:center;font:bold 12px/16px Georgia;border:1.5px solid;border-radius:50%;width:16px}
+#content>.panel{box-shadow:0 4px 14px #19254406;border-radius:16px}
+#content .mapping-panel,#content .selector-panel{padding:16px;margin-bottom:14px}
+.mapping-panel .mapping-controls{margin-bottom:14px;gap:10px}
+.mapping-controls .toolbar.layers{background:var(--control);padding:4px;gap:3px;border-radius:11px}
+.mapping-controls .layer-label{margin:0 8px;font-size:13px}
+.mapping-controls .layers button{box-shadow:none;border:0;border-radius:8px;margin:0;min-width:32px;height:31px;padding:0 9px;background:transparent;font-weight:600;color:#5e6b84}
+.mapping-controls .layers button:hover{background:white;color:var(--accent)}
+.mapping-controls .layers button.active{background:white;color:var(--ink);box-shadow:0 1px 3px #0002,0 0 0 1px #00000008}
+.mapping-panel .boardWrap,.ec-adc-board{background:linear-gradient(165deg,#edeef1,#e2e4e8);padding:20px 14px;border:1px solid #00000012;box-shadow:inset 0 1px 3px #00000008}
+.mapping-panel .keyboard{margin:0 auto 6px}
+.mapping-panel .key:not(.compound-key,.selected,.pressed,.tested,.encoder-key){background:linear-gradient(#fff,#fafafa);color:#202124;border:1px solid #00000020;border-bottom:2px solid #bfc1c7;box-shadow:0 1px 2px #0001;font-weight:500;border-radius:8px}
+.mapping-panel .key:not(.compound-key,.selected,.pressed,.tested,.encoder-key):hover{background:#e8f2ff;color:#0067ce;border-color:#70b0fa}
+.mapping-panel .key.selected:not(.compound-key){background:var(--accent);color:white;border-color:#0069dd;box-shadow:0 0 0 2px #ffffffcc}
+.selector-panel .vial-selector{border:0;background:transparent}
+.vial-selector .vial-tabs{display:flex;gap:4px;padding:5px;background:var(--control);border-radius:11px;border:0;overflow-x:auto}
+.vial-selector .vial-tabs button{border:0;border-radius:8px;font-size:13px;padding:6px 10px;white-space:nowrap;background:transparent}
+.vial-selector .vial-tabs button.active{background:white;color:var(--ink);box-shadow:0 1px 3px #0002}
+.selector-panel .vial-tab-body{padding:16px 0 0}
+.selector-panel .palette-layout{width:100%;max-width:1290px;min-width:930px;height:auto;aspect-ratio:23/6.25;margin:0 auto 12px}
+.selector-panel .palette-layout .layout-key{min-width:0;min-height:0;font-size:clamp(10px,.8vw,12px)}
+.vial-selector .palette-key{border-radius:7px;border-color:#00000020;background:#fafafa;color:#242426;box-shadow:0 1px 2px #2335660c}
+.vial-selector .palette-key:hover{background:#e9edff;color:#3346cb;border-color:#8696ed}
+.selector-panel .key-flow{justify-content:center;gap:6px}
+#content :is(.qmk-tabs,.lighting-actions,.ec-adc-actions,.actions,.macro-tabs){gap:8px;flex-wrap:wrap}
+#content :is(.qmk-setting-row,.lighting-row){padding-block:14px;border-color:var(--line)}
+#content :is(.qmk-setting-row,.lighting-row):hover{background:#f6f8ff}
+#content :is(.qmk-tabs,.macro-tabs) button.active{background:var(--accent);color:white;border-color:var(--accent)}
+#content :is(.entry-card,.receiver-info-item,.ec-offset-control){border-radius:12px}
+.ec-offset-control{background:#f6f8fc;padding:12px 16px;max-width:100%}
+.ec-offset-note{max-width:900px;margin-inline:auto;line-height:1.8}
+dialog h2,dialog h3{letter-spacing:-.3px}
+dialog .ec-key-edit-row{background:#f2f5fb;padding:14px;border-radius:12px}
+#content .sleep-panel{max-width:680px;margin:24px auto;padding:28px}
+.sleep-panel .toolbar{background:#f6f8fc;border-radius:12px;padding:16px;margin:16px 0}
+.sleep-panel .field{margin:0;gap:12px;flex:1}
+.sleep-panel p{margin-bottom:0}
+
+@media(max-width:760px){
+ #content .mapping-panel,#content .selector-panel,#content .sleep-panel{padding:10px}
+ .mapping-panel .boardWrap,.ec-adc-board{padding:14px 10px}
+ .mapping-controls>.layout-choices{margin:0;flex-wrap:wrap}
+ .vial-selector .vial-tabs{flex-wrap:nowrap}
+ .device-ready .intro h1{font-size:20px}
+ .ec-offset-control input[type=range]{min-width:0;max-width:42vw}
+}
+
+main:has(.selector-panel){padding-inline:0}
+main:has(.selector-panel)>#content{max-width:none}
+main:has(.selector-panel)>:is(header,.intro,#notice){max-width:none;margin-inline:16px}
+.selector-panel .vial-tabs button{flex:1 0 auto}
+
+.mapping-options{display:flex;gap:8px;margin-left:auto}
+.mapping-options button{display:flex;align-items:center;gap:6px;padding:5px 10px;font-size:13px}
+.mapping-options svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.mapping-controls .mapping-options+.layout-choices{margin-left:0}
+dialog.device-options{width:min(94vw,840px);max-width:94vw;max-height:88vh;overflow:auto;padding:22px}
+.device-options .security-dialog-header{position:sticky;top:-22px;background:#f6f6f8;padding:6px 0 12px;z-index:2;border-bottom:1px solid var(--line)}
+@media(max-width:760px){.mapping-options{margin-left:0}}
+
+.mapping-options{flex-wrap:wrap}.boot-actions{display:flex;gap:10px;justify-content:flex-end}.device-options:has(.boot-actions){width:min(94vw,480px)}
+
+.mapping-panel{container-type:inline-size}
+.mapping-panel .mapping-controls{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+.mapping-controls>.layers{justify-self:start;max-width:100%}
+.mapping-controls>.mapping-options{margin:0;justify-content:center}
+.mapping-controls>.layout-choices{justify-self:end;max-width:100%;flex-wrap:wrap}
+@container (max-width:1650px){
+ .mapping-panel .mapping-controls{grid-template-columns:minmax(0,1fr) auto}
+ .mapping-controls>.mapping-options{grid-column:1/-1;grid-row:2}
+}
+@container (max-width:600px){
+ .mapping-panel .mapping-controls{display:flex;justify-content:center}
+ .mapping-controls>.mapping-options{width:100%}
+}
+
+.device-options .qmk-tabs{display:flex;flex-wrap:wrap;justify-content:center;background:var(--control);border:0;border-radius:10px;padding:3px}
+.device-options .qmk-tabs button{border:0;border-radius:7px;flex:1 0 auto}
+.device-options .qmk-settings-body{padding:14px 4px;grid-template-rows:minmax(0,1fr);overflow:hidden;scrollbar-gutter:auto}
+.device-options .qmk-form,.device-options .lighting-form{background:white;border:1px solid var(--line);border-radius:11px;padding:0 14px;max-width:100%}
+.device-options .qmk-form{max-height:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.device-options .qmk-setting-row:last-child{border:0}
+.device-options .qmk-settings-actions{background:transparent;padding:14px 0 0}
+.device-options .qmk-setting-row input[type=checkbox]{appearance:none;justify-self:end;width:34px;height:20px;background:#cccdd2;border:0;border-radius:16px;cursor:pointer;padding:2px}
+.device-options .qmk-setting-row input[type=checkbox]:checked{background:var(--accent)}
+.device-options .qmk-setting-row input[type=checkbox]:before{content:'';display:block;width:16px;height:16px;background:white;border-radius:50%;box-shadow:0 1px 3px #0003}
+.device-options .qmk-setting-row input[type=checkbox]:checked:before{transform:translateX(14px)}
+.device-options .qmk-setting-row input[type=number]{justify-self:end}
+.device-options .security-dialog-header h2,.security-dialog .security-dialog-header h2{font-size:17px;font-weight:600}
+.security-dialog-header button,.ec-key-edit-row button,.ec-key-test-footer button,.toolbar:not(.layers) button,.actions button,.boot-actions button{padding:6px 13px;font-size:13px}
+.device-options .qmk-settings-actions button{border-radius:7px;font-size:13px}
+.device-options .qmk-tabs button{padding:8px 10px;font-size:13px}
+.qmk-en,.device-options .qmk-setting-row label{font-size:11px;color:#68768c;font-weight:400;overflow-wrap:anywhere}
+.qmk-en{display:block;margin-top:3px}
+.device-options .qmk-setting-row{padding:7px 0;border-bottom:1px solid #edf0f6}
+.qmk-zh{display:block;font-size:14px;color:#242429;font-weight:500;line-height:1.6}
+.device-options .qmk-setting-row label{cursor:pointer}
+
+.layer-group{display:flex;align-items:center;flex-wrap:wrap;gap:12px;min-width:0}
+.layer-group .toolbar.layers{margin:0;max-width:100%}
+.key-point{background:#d7f5ec;color:#076857;border-radius:999px;padding:8px 15px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.key-point:empty{display:none}
+
+.mapping-options button[hidden]{display:none}
+dialog.device-options:is([aria-label="布局与测试"],[aria-label="静电容校准"]){width:min(94vw,1180px)}
+
+/* Keep mapping controls stable when a key is selected. */
+.mapping-controls>.layer-group{align-self:center}
+.mapping-options button{white-space:nowrap}
+.mapping-panel .keyboard,.selector-panel .palette-layout{contain:layout style}
+.mapping-panel .key,.vial-selector .palette-key,.keyboard .key{transition:none}
+/* Shared grid track takes the tallest supported QMK tab's natural height. */
+dialog.device-options[open]:has(.qmk-settings){display:flex;flex-direction:column}
+.device-options .qmk-settings{display:flex;flex-direction:column;min-height:0}
+.device-options .qmk-settings-body{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-items:start;min-height:0;overflow:auto;scrollbar-gutter:stable both-edges}
+.device-options .qmk-form{grid-area:1/1}
+.device-options .qmk-form[inert]{visibility:hidden}
+.device-options .qmk-settings-actions{flex:none;flex-wrap:wrap}
+.device-options .qmk-tabs{flex:none}
+@media(max-width:760px),(max-height:550px){
+ .device-options .qmk-tabs{flex-wrap:nowrap;justify-content:flex-start}
+ .device-options .qmk-tabs button{flex:none}
+ dialog.device-options[open]:has(.qmk-settings){padding:10px;max-height:96dvh}
+}
+.device-options .qmk-setting-row:hover,.device-options .lighting-row:hover{background:#f6f8ff}
+.device-options .qmk-tabs button.active{background:white;color:var(--ink);box-shadow:0 1px 3px #0002}
+.device-options .qmk-tabs button.active .qmk-en{color:#53555c}
+.vial-tabs,.palette-layout-scroll,.boardWrap{scrollbar-width:thin;scrollbar-color:#b4c1da transparent}
+.vial-tab-viewport:has(.entry-cards) .entry-card{content-visibility:auto;contain-intrinsic-size:auto 150px}
+.key-hint{max-width:min(320px,calc(100vw - 16px))}
+@media (prefers-reduced-motion:reduce){button,.file-picker,.file-action{transition:none}}
+
+main:has(.panel.empty){background:radial-gradient(ellipse at 50% 30%,#e7efff,transparent 59%);min-height:100vh}
+@media(max-width:600px){
+ .brand{font-size:16px;padding:0}
+ .brand svg{width:26px;height:26px}
+ aside nav button{font-size:13px;padding:5px 8px;gap:5px}
+ header .header-start,header div{gap:6px}
+ #content .panel.empty{min-height:60vh}
+ .device-options .qmk-setting-row{grid-template-columns:minmax(0,1fr) auto}
+ .device-options .qmk-settings-actions button{min-width:0;padding:6px 8px}
+}

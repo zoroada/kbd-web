@@ -1,4 +1,4 @@
-import {openPeakTest} from './ec-peak.js?v=key-navigation-8';
+import {openPeakTest} from './ec-peak.js?v=peak-efficient-9';
 import {EcProtocol,normalizeAdc} from './ec-protocol.js?v=live-id6-6';
 import {parseLayout,visibleLayout,layoutBounds,keyShape} from './layout.js?v=compound-keys-2';
 export function parseAdcJson(text,rows,cols) {
@@ -36,7 +36,20 @@ async function mountAdcBoard(parent,device,make,notice,run) {
  }
  const metrics=[['actuation','触发'],['release','释放'],['baseline','基准']];const ranges=[];
 
- const draw=()=>{for(const {k,b,legend} of cells){legend.replaceChildren();const descriptions=[];for(const [kind,name] of metrics.filter(([kind])=>kind==='baseline')){const baseline=cache.baseline?.[k.row]?.[k.col],value=kind==='baseline'?(baseline===undefined?undefined:normalizeAdc(baseline)):baseline===undefined?undefined:Math.min(1024,baseline+offsets[kind]),row=make('span',null,'ec-adc-metric ec-adc-'+kind);row.append(make('strong',value===undefined?'—':String(value)));legend.append(row);descriptions.push(`${name} ${value===undefined?'未读取':value}`)}const peak=peaks[`${k.row},${k.col}`];if(peak!==undefined){legend.append(make('span',String(peak),'ec-key-peak'));descriptions.push(`按下最大值 ${peak}`)}b.title=`矩阵 ${k.row},${k.col} · ${descriptions.join(' · ')}`;b.setAttribute('aria-label',b.title)}status.textContent=metrics.some(([kind])=>cache[kind])?'显示基准 ADC 数据。':'尚未读取 ADC 数据；“—”表示无数据。'};
+ function drawCell({k,b,legend}){
+  const value=cache.baseline?.[k.row]?.[k.col],peak=peaks[k.row+','+k.col];
+  const row=make('span',null,'ec-adc-metric ec-adc-baseline');
+  row.append(make('strong',value===undefined?'—':String(normalizeAdc(value))));
+  legend.replaceChildren(row);
+  if(peak!==undefined)legend.append(make('span',String(peak),'ec-key-peak'));
+  b.title='矩阵 '+k.row+','+k.col+' · 基准 '+(value===undefined?'未读取':row.textContent)
+   +(peak===undefined?'':' · 按下最大值 '+peak);
+  b.setAttribute('aria-label',b.title);
+ }
+ function draw(){
+  cells.forEach(drawCell);
+  status.textContent=cache.baseline?'显示基准 ADC 数据。':'尚未读取 ADC 数据；“—”表示无数据。';
+ }
  const sliders=make('div',null,'ec-offset-sliders');
  const syncLimits=()=>{for(const item of ranges){const isAct=item.kind==='actuation';const min=isAct?Math.max(60,Math.ceil((offsets.release+1)/10)*10):50;const max=isAct?1020:Math.min(1010,Math.floor((offsets.actuation-1)/10)*10);item.range.min=min;item.range.max=Math.max(min,max);item.range.disabled=min>max;item.range.value=offsets[item.kind];item.output.textContent='+'+offsets[item.kind]}};
  for(const [kind,name] of metrics.slice(0,2)){
@@ -53,10 +66,11 @@ async function mountAdcBoard(parent,device,make,notice,run) {
  const keyEditors=[];
  for(const [index,{k,b}] of cells.entries()){
   b.tabIndex=0;b.setAttribute('role','button');
+  const coord=k.row+','+k.col;
   const edit=()=>openPeakTest({api,row:k.row,col:k.col,baseline:cache.baseline?.[k.row]?.[k.col],parent:section,make,notice,run,onPrevious:index>0?()=>keyEditors[index-1]():undefined,onNext:index<cells.length-1?()=>keyEditors[index+1]():undefined,
-   onSample:({peak})=>{peaks[`${k.row},${k.col}`]=peak;draw()},
-   onReset:()=>{delete peaks[`${k.row},${k.col}`];draw()},
-   onSave:value=>{cache.baseline??=Array.from({length:device.rows},()=>[]);cache.baseline[k.row][k.col]=value;draw();notice('单键基准写入指令已应答。')}
+   onSample:({peak})=>{if(peaks[coord]!==peak){peaks[coord]=peak;drawCell(cells[index])}},
+   onReset:()=>{if(coord in peaks){delete peaks[coord];drawCell(cells[index])}},
+   onSave:value=>{cache.baseline??=Array.from({length:device.rows},()=>[]);cache.baseline[k.row][k.col]=value;drawCell(cells[index]);notice('单键基准写入指令已应答。')}
   });
   keyEditors.push(edit);b.onclick=edit;b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();edit()}};
  }

@@ -14,9 +14,38 @@ export function openPeakTest({api,row,col,baseline,parent,make,notice,onSample=(
  save.onclick=()=>run(async()=>{if(input.value==='')throw Error('请填写基准 ADC');const value=Number(input.value);if(!Number.isInteger(value)||value<0||value>1000)throw Error('基准范围为 0–1000');save.disabled=true;next.disabled=true;previous.disabled=true;try{const written=await api.key(row,col,value);baseline=written;onSave?.(written);saveState.textContent='基准写入指令已应答';delta.textContent=`基准 ADC：${baseline}　最大增量：${peak===null?'—':peak-baseline}`}catch(e){saveState.textContent='基准写入失败';throw e}finally{save.disabled=false;next.disabled=!onNext;previous.disabled=!onPrevious}});
  let active=false,closed=false,timer=null,pending=false,peak=null;
  const halted=()=>{active=false;clearTimeout(timer);stop.disabled=true;start.disabled=pending;reset.disabled=pending};
- const poll=async()=>{if(!active||closed||!parent.isConnected||api.device.t.dead){halted();return}pending=true;try{const current=await readPeak(api,row,col);if(closed)return;peak=peak===null?current:Math.max(peak,current);onSample({current,peak});values.textContent=`当前 ADC：${current}　最大 ADC：${peak}`;delta.textContent=`基准 ADC：${baseline??'—'}　最大增量：${baseline===undefined?'—':peak-baseline}`;state.textContent='正在测试，请按压所选按键。'}catch(e){halted();state.textContent='无法读取实时 ADC，请确认固件已接入单键测试指令（ID 6）。';notice('单键 ADC 测试失败：'+e.message)}finally{pending=false;if(!closed){start.disabled=active;reset.disabled=false}if(active&&!closed)timer=setTimeout(poll,100)}};
+ const poll=async()=>{
+  if(!active||closed||!dialog.open||!parent.isConnected||api.device.t.dead){halted();return}
+  if(document.hidden||pending)return;
+  pending=true;
+  try{
+   const current=await readPeak(api,row,col);
+   if(closed||!active||!dialog.open)return;
+   if(peak===null||current>peak){
+    peak=current;
+    onSample({current,peak});
+    delta.textContent='基准 ADC：'+(baseline??'—')+'　最大增量：'+(baseline===undefined?'—':peak-baseline);
+   }
+   const text='当前 ADC：'+current+'　最大 ADC：'+peak;
+   if(values.textContent!==text)values.textContent=text;
+   if(state.textContent==='正在读取…')state.textContent='正在测试，请按压所选按键。';
+  }catch(e){
+   if(closed||!active)return;
+   halted();state.textContent='无法读取实时 ADC，请确认固件已接入单键测试指令（ID 6）。';
+   notice('单键 ADC 测试失败：'+e.message);
+  }finally{
+   pending=false;
+   if(!closed){start.disabled=active;reset.disabled=false}
+   if(active&&!closed&&dialog.open&&!document.hidden)timer=setTimeout(poll,100);
+  }
+ };
+ const visibility=()=>{
+  clearTimeout(timer);
+  if(!document.hidden&&active&&!pending)poll();
+ };
+ document.addEventListener('visibilitychange',visibility);
  const begin=()=>{if(pending)return;peak=null;onReset();active=true;start.disabled=true;stop.disabled=false;reset.disabled=true;state.textContent='正在读取…';poll()};
  previous.onclick=()=>{if(save.disabled||!onPrevious)return;closed=true;halted();dialog.close();onPrevious()};
  next.onclick=()=>{if(save.disabled||!onNext)return;closed=true;halted();dialog.close();onNext()};
- start.onclick=begin;reset.onclick=()=>{halted();begin()};stop.onclick=()=>{halted();state.textContent='测试已停止，保留最大值。'};close.onclick=()=>dialog.close();dialog.addEventListener('close',()=>{closed=true;halted();dialog.remove()},{once:true});dialog.showModal();close.focus();begin();
+ start.onclick=begin;reset.onclick=()=>{halted();begin()};stop.onclick=()=>{halted();state.textContent='测试已停止，保留最大值。'};close.onclick=()=>dialog.close();dialog.addEventListener('close',()=>{closed=true;halted();document.removeEventListener('visibilitychange',visibility);dialog.remove()},{once:true});dialog.showModal();close.focus();begin();
 }
