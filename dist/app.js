@@ -28,7 +28,7 @@ const $=s=>document.querySelector(s), el=(tag,cls,text)=>{const e=document.creat
 let userKeys=[],bootDevice=null;
 let receiver=null,receiverInfo=null;
 let kb=null,previewDefinition=null,previewOptions=0,page=0,layer=0,selected=null,keydefs=[],codes={},macros=[],matrixTimer=null,matrixStart=null,testedKeys=new Set(),busy=false,settingsSchema,officialLabels={},encoderValues=new Map(),label=()=>'';
-const pages=[['⌘','键盘'],['↻','旋钮'],['≋','宏'],['☼','灯光'],['♧','Tap Dance'],['⌗','组合键'],['⇄','按键覆盖'],['↪','替代重复键'],['⚙','QMK 设置'],['▦','布局与测试'],['◇','安全与配置'],['◉','静电容校准'],['⌁','接收器'],['◷','睡眠时间']];
+const pages=[['⌘','键盘'],['↻','旋钮'],['≋','宏'],['☼','灯光'],['♧','Tap Dance'],['⌗','组合键'],['⇄','按键覆盖'],['↪','替代重复键'],['⚙','QMK 设置'],['▦','布局与测试'],['◇','安全与配置'],['◉','静电容校准'],['⌁','接收器'],['◷','睡眠时间'],['↓','固件下载'],['','改键与功能设置'],['','键盘使用说明']];
 function notice(s){$('#notice').textContent=s;const local=$('#security-notice');if(local)local.textContent=s}
 async function run(fn){if(busy)return;busy=true;document.body.setAttribute('aria-busy','true');try{await fn()}catch(e){notice('操作失败：'+e.message);console.error(e)}finally{busy=false;document.body.removeAttribute('aria-busy')}}
 function button(text,fn,cls=''){const b=el('button',cls,text);b.onclick=()=>run(fn);return b}let currentPaletteTab='Basic';let editorHost=null;function panel(title){const p=el('div','panel');if(title)p.append(el('h3','',title));(editorHost||$('#content')).append(p);return p}function field(parent,title,value,max=65535){const d=el('div','field'),i=el('input');i.type='number';i.min=0;i.max=max;i.value=value;d.append(el('label','',title),i);parent.append(d);return i}function select(parent,items,value){const s=el('select');items.forEach(([v,t])=>{const o=el('option','',t);o.value=v;s.append(o)});s.value=value;parent.append(s);return s}const hex=n=>'0x'+n.toString(16).padStart(4,'0');function parse(s){s=String(s).trim();if(s in codes)return codes[s];return integer(s)}
@@ -47,18 +47,40 @@ async function loadCodes(){
 function stopMatrix(){if(matrixTimer){clearInterval(matrixTimer);matrixTimer=null}}
 installMatrixInputGuard(window,()=>matrixTimer!==null);
 let currentPalette;
-async function render(){currentPalette?.dispose();currentPalette=null;document.querySelector('dialog.device-options[open]')?.close();document.body.classList.toggle('receiver-page',page===12);stopMatrix();$('#disconnect').disabled=!kb;const title=$('#title'),connected=!!kb&&page!==12;
+async function render(){currentPalette?.dispose();currentPalette=null;document.querySelector('dialog.device-options[open]')?.close();document.body.classList.toggle('receiver-page',page===12||page>=14);stopMatrix();$('#disconnect').disabled=!kb;const title=$('#title'),connected=!!kb&&page!==12&&page<14;
  title.classList.toggle('connected-name',connected);
  if(connected)$('header').prepend(title);
  else $('#subtitle').before(title);
  if(!kb){
   $('#security-dialog')?.close();
   document.querySelectorAll('dialog.ec-calibration-reminder[open],dialog.key-picker-dialog[open],#modal[open]').forEach(d=>d.close());
- }$('#content').replaceChildren();document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('active',Number(b.dataset.page)===page));if(page===12){receiverPage();return}if(!kb&&previewDefinition){renderLayoutPreview();return}if(!kb){$('#title').textContent='连接键盘或加载布局 JSON';$('#subtitle').textContent='通过 USB 连接设备，或打开本地 JSON 预览布局。';document.body.classList.remove('device-ready');const p=panel();p.classList.add('empty');welcome(p);return}document.body.classList.add('device-ready');$('#title').textContent=kb.t.device?.productName||kb.definition.name||'你的键盘工作台';if(page===0)await keymap();else if(page===1)await encoders();else if(page===2)await entryOverview('Macro');else if(page===4||page===5)await entryOverview(page===4?'Tap Dance':'Combo');else if(page>=6&&page<=7)await dynamicUI(page-4);else await security()}
+ }$('#content').replaceChildren();document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('active',Number(b.dataset.page)===page));if(page===15||page===16){
+ const manual=page===16;
+ document.body.classList.add('device-ready');
+ $('#title').textContent=pages[page][1];
+ $('#subtitle').textContent=manual?'连接、切换设备与日常维护':'按键映射、键层与进阶设置';
+ const host=panel();
+ host.classList.add('help-book');
+ const {showHelp}=await import('./help.js?v=4');
+ if(host.isConnected)showHelp(host,manual);
+ return;
+}if(page===14){
+ document.body.classList.add('device-ready');
+ $('#title').textContent='固件下载';
+ $('#subtitle').textContent='下载前请核对型号、硬件版本和轴体类型。';
+ const host=panel();
+ host.classList.add('firmware-library');
+ const {showFirmware}=await import('./firmware.js?v=6');
+ if(host.isConnected)showFirmware(host);
+ return;
+}if(page===12){receiverPage();return}if(!kb&&previewDefinition){renderLayoutPreview();return}if(!kb){$('#title').textContent='连接键盘或加载布局 JSON';$('#subtitle').textContent='通过 USB 连接设备，或打开本地 JSON 预览布局。';document.body.classList.remove('device-ready');const p=panel();p.classList.add('empty');welcome(p);return}document.body.classList.add('device-ready');$('#title').textContent=kb.t.device?.productName||kb.definition.name||'你的键盘工作台';if(page===0)await keymap();else if(page===1)await encoders();else if(page===2)await entryOverview('Macro');else if(page===4||page===5)await entryOverview(page===4?'Tap Dance':'Combo');else if(page>=6&&page<=7)await dynamicUI(page-4);else await security()}
 pages.forEach(([icon,name],i)=>{const b=button(`${icon}　${name}`,async()=>{page=i;await render()});if(![1,2,3,4,5,6,7,8,9,10,11,13].includes(i))$('nav').append(b);b.dataset.page=i});
 const icons={
+ 15:'M3 5h18v14H3z M6 9h2m4 0h6M6 15h9m3 0h1M9 7v4m7 2v4',
+ 16:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
  10:'M12 2 4 5v6q0 7 8 11 8-4 8-11V5z M8 12l3 3 5-6',
- 14:'M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5',
+ 14:'M12 3v13m-5-5 5 5 5-5M4 15v5h16v-5',
+ boot:'M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5',
  0:'M3 5h18v14H3z M6 9h1m3 0h1m3 0h1m3 0h.1M6 12h1m3 0h1m3 0h1m3 0h.1M8 15h8',
  3:'M9 17h6m-5 4h4M9 14a6 6 0 1 1 6 0v1H9z',
  8:'M3 6h5m4 0h9M3 12h11m4 0h3M3 18h3m4 0h11M8 4v4m8 2v4m-8 2v4',
@@ -79,6 +101,8 @@ for(const item of document.querySelectorAll('aside nav button')){
  item.textContent=pages[id][1];
  addIcon(item,id);
 }
+
+
 function welcome(panel){
  const copy=el('div','welcome-copy'),actions=el('div','welcome-actions');
  const files=button('加载布局',openFileMenu);
@@ -421,7 +445,7 @@ async function keymap(){
   const actions=el('div','boot-actions');actions.append(cancel,enter);host.append(actions);
  }));
  for(const trigger of [safety,boot])trigger.setAttribute('aria-haspopup','dialog');
- addIcon(safety,10);addIcon(boot,14);
+ addIcon(safety,10);addIcon(boot,"boot");
  options.append(safety,boot);
  controls.append(options);drawLayoutChoices(controls);p.append(controls);
  const device=kb,keys=drawBoard(p);
