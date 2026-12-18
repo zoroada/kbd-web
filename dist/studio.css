@@ -16,9 +16,15 @@ aside nav button.active{background:var(--accent);color:white;font-weight:500}
 aside nav button.active svg{stroke:white}
 aside .release-links,aside .release-links a{color:#666b75}
 @media(min-width:901px){
- aside{display:flex;flex-direction:column;width:206px}
+ :root{--sidebar-width:clamp(230px,18vw,256px)}
+ aside{display:flex;flex-direction:column;width:var(--sidebar-width);padding:24px 14px}
+ aside .brand{font-size:21px;gap:11px}
+ aside .brand svg{width:38px;height:38px}
+ aside small{font-size:14px;margin:34px 14px 9px}
+ aside nav :is(button,a){min-height:46px;font-size:16px;gap:12px;padding:9px 14px;margin:5px 0;border-radius:11px}
+ aside nav svg{width:23px;height:23px;flex:none}
  aside footer{position:static;margin-top:auto;padding:14px 0 0;text-align:center;border-top:1px solid var(--line)}
- main{margin-left:206px;padding:0 24px 20px}
+ main{margin-left:var(--sidebar-width);padding:0 24px 20px}
 }
 header{gap:12px;flex-wrap:wrap;min-height:62px;border-color:var(--line);padding:12px 0;color:var(--ink)}
 main:has(.panel.empty)>header,.receiver-page main>header{display:none}
@@ -291,3 +297,45 @@ aside nav a{text-decoration:none;white-space:nowrap}
 .help-scene section p{font-size:.96em;color:#45546b;margin:12px 0 0;padding:0;background:none}
 dialog.help-zoom{width:min(760px,94vw);max-height:90dvh;overflow:auto;font-size:clamp(16px,2.4vw,21px);padding:16px}
 .help-zoom>button{display:block;margin:0 0 12px auto}
+.ec-power-note{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin-bottom:16px;padding:12px 16px;border:1px solid #f4d5a6;border-radius:12px;background:#fff6e7;color:#784109;font-size:14px;line-height:1.65}
+.ec-power-note span{flex:1 1 280px}
+.layer-tip{position:fixed;inset:auto;margin:0;pointer-events:none;z-index:10000;padding:8px;box-sizing:border-box;width:158px;max-height:calc(100vh - 16px);border:1px solid #0002;border-radius:13px;background:#fff;color:#252630;box-shadow:0 6px 25px #14243930;font:12px/1.25 system-ui}
+.layer-tip strong{display:block;text-align:center;color:#555b6c;padding:2px 0 6px;font-weight:600}
+.layer-tip>div{font-size:15px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 10px;border-radius:7px;color:#686c78;white-space:nowrap}
+.layer-tip b{display:grid;place-items:center;box-sizing:border-box;min-width:46px;max-width:82px;min-height:43px;padding:2px 5px;text-align:center;white-space:pre-line;overflow-wrap:anywhere;border:1px solid #d7d8de;border-radius:7px;background:#fafafa;color:#24252a;box-shadow:0 2px 2px #0001;font:500 12px/1.25 system-ui}
+.layer-tip b.compact{font-size:11px}
+.layer-tip .current{color:#364bd9;background:#f3f5ff;font-weight:700}
+.layer-tip .current b{color:inherit;background:#ebeeff;border-color:#8094ff;box-shadow:0 2px 3px #415fff22}
+.vial-selector .palette-layout .palette-key.iso-enter{
+ display:flex;align-items:flex-start;justify-content:center;padding:8px 0 0;line-height:1.4;
+ background:transparent;border:0;box-shadow:none;border-radius:0;isolation:isolate;
+ clip-path:polygon(0 0,100% 0,100% 100%,17.73% 100%,17.73% 47.64%,0 47.64%)
+}
+.vial-selector .palette-key.iso-enter svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;fill:#fafafa;stroke:#dadada}
+.vial-selector .palette-key.iso-enter:is(:hover,:focus-visible) svg{fill:#e9edff;stroke:#8294ed}
+
+/* Shared single-choice controls, including compact layout and macro fields. */
+body select:not([multiple]),#modal .panel>select:not([multiple]){
+ appearance:none;box-sizing:border-box;min-width:0;min-height:34px;max-width:100%;
+ padding:6px 33px 6px 11px;border:1px solid #cdd1d9;border-radius:9px;
+ color:#20242c;font-size:14px;font-weight:500;line-height:1.35;font-variant-numeric:tabular-nums;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23545f71' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 6 3-3 3 3M5 10l3 3 3-3'/%3E%3C/svg%3E") right 9px center / 16px 16px no-repeat,linear-gradient(#fff,#f8f9fb);
+ box-shadow:0 1px 2px #19243710;cursor:pointer;text-overflow:ellipsis;
+}
+body .layout-choice select:not([multiple]){max-width:min(200px,100%);font-size:13px;min-height:31px}
+body .macro-action select:not([multiple]){font-size:13px;padding-left:7px;padding-right:24px;background-position:right 4px center,center}
+#modal .panel>select:not([multiple]){min-width:84px;margin:0;font-size:15px}
+#modal .panel:has(>select)>h3{display:inline-block;margin:0 14px 0 0;vertical-align:middle}
+body select:not([multiple]):enabled:hover,#modal .panel>select:enabled:hover{border-color:#86ade2}
+body select:not([multiple]):focus-visible,#modal .panel>select:focus-visible{outline:none;border-color:#087bf0;box-shadow:0 0 0 3px #007aff28}
+body select:not([multiple]):disabled,#modal .panel>select:disabled{opacity:.52;cursor:not-allowed;box-shadow:none}
+@supports (appearance:base-select){
+ body select:not([multiple]):not([size]),#modal .panel>select:not([multiple]):not([size]),select::picker(select){appearance:base-select}
+ select::picker-icon{display:none}
+ select::picker(select){margin-block:5px;padding:5px;border:1px solid #0002;border-radius:13px;background:#fcfcfe;color:#20242c;box-shadow:0 8px 28px #17223324,0 2px 5px #1722330c;max-height:min(44dvh,340px);overflow:auto;min-width:max(104px,anchor-size(width));max-width:95vw}
+ select option{display:flex;align-items:center;gap:8px;min-height:32px;padding:5px 10px;border-radius:8px;font:500 14px/1.4 system-ui;white-space:normal;overflow-wrap:anywhere}
+ select option:checked{background:#e7f1ff;color:#005abf}
+ select option:enabled:is(:hover,:focus-visible){background:#0675e8;color:white;outline:none}
+ select option::checkmark{order:1;margin-left:auto}
+ select option:disabled{opacity:.5}
+}

@@ -17,6 +17,10 @@ export function parseAdcJson(text,rows,cols) {
 async function mountAdcBoard(parent,device,make,notice,run) {
  const api=new EcProtocol(device);
  const section=make('div',null,'panel');
+ const warning=make('div',null,'ec-power-note');
+ warning.setAttribute('role','note');
+ warning.append(make('strong','开机提醒'),make('span','如果 PCB 尚未完成按键检测，或未保存校准值，可能无法通过「空格 + S」开机。请先点击「校准基准 ADC」，等待校准完成后再点击「保存校准 ADC」。'));
+ section.append(warning);
  const toolbar=make('div',null,'ec-adc-toolbar'),calibrate=make('button','校准基准 ADC','primary'),calibrationState=make('span',null,'muted');calibrationState.setAttribute('role','status');
  toolbar.append(make('h3','每键 ADC'),calibrate,calibrationState);section.append(toolbar);parent.append(section);
  const progress=make('progress',null,'ec-calibration-progress');progress.max=5000;progress.value=0;progress.hidden=true;progress.setAttribute('aria-label','校准等待进度');toolbar.after(progress);

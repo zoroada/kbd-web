@@ -2,6 +2,16 @@ import {installKeyHints,bilingualDescription,attachKeyHint} from './key-descript
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Layouts and categories are exported from the Vial desktop application.
 const make=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls||'';if(text!==undefined)e.textContent=text;return e};
+// ISO Enter extends 0.25 units left on the top row only.
+function shapeIsoEnter(button) {
+ button.classList.add('iso-enter');
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('viewBox','0 0 141 191');
+ svg.setAttribute('preserveAspectRatio','none');
+ svg.setAttribute('aria-hidden','true');
+ svg.innerHTML='<path vector-effect="non-scaling-stroke" d="M12 1H129Q140 1 140 12V179Q140 190 129 190H37Q26 190 26 179V97Q26 90 19 90H12Q1 90 1 79V12Q1 1 12 1Z"/>';
+ button.prepend(svg);
+}
 let paletteDataPromise;
 function paletteData(){return paletteDataPromise??=Promise.all(['vial-palette.json','vial-descriptions.json'].map(async path=>{const response=await fetch(path);if(!response.ok)throw Error('选择区资料加载失败');return response.json()})).catch(e=>{paletteDataPromise=undefined;throw e})}
 export async function mountPalette(host,ctx){
@@ -17,7 +27,10 @@ export async function mountPalette(host,ctx){
  function key(name,code=codes[name]){if(!Number.isInteger(code))return null;const display=label(code);const b=make('button','palette-key',name.endsWith('(kc)')?name.replace('(kc)','\n(kc)').replace('LSFT','LSft').replace('LCTL','LCtl').replace('RSFT','RSft').replace('RCTL','RCtl'):display);const user=userCodes.get(code);attachKeyHint(b,user?(user.custom?user.description:`用户自定义按键 ${code-codes.QK_KB}，具体功能由键盘固件定义。\n${user.description}; behavior is defined by the keyboard firmware.`):bilingualDescription(name,display,descriptions),name+' · 0x'+code.toString(16).padStart(4,'0'));b.setAttribute('aria-label',display.replaceAll('\n',' ')||'空按键');b.onclick=()=>{if(name.endsWith('(kc)')){act(async()=>{await ctx.openKeyPicker(0,base=>{if(base>255)throw Error('请选择基础按键');return pick(code|base)},'选择基础按键',{basicOnly:true})})}else choose(code)};return b}
  function flow(names,body){const f=make('div','key-flow');for(const name of names){const b=key(name);if(b)f.append(b)}body.append(f)}
  function physical(rows,body){const wrap=make('div','palette-layout-scroll'),board=make('div','palette-layout');let y=0,max=0;
- for(const row of rows){let x=0,w=1,h=1;for(const item of row){if(typeof item==='object'){x+=item.x||0;y+=item.y||0;w=item.w||w;h=item.h||h;continue}const b=key(item);if(b){b.classList.add('layout-key');Object.assign(b.style,{left:`${x*100/23}%`,top:`${y*100/6.25}%`,width:`${(w-.09)*100/23}%`,height:`${(h-.09)*100/6.25}%`});board.append(b)}x+=w;max=Math.max(max,x);w=h=1}y++}wrap.append(board);body.append(wrap)}
+ for(const row of rows){let x=0,w=1,h=1;for(const item of row){if(typeof item==='object'){x+=item.x||0;y+=item.y||0;w=item.w||w;h=item.h||h;continue}const b=key(item);if(b){b.classList.add('layout-key');
+ const extension=item==='KC_ENTER' && h===2 && rows===data.layouts.iso_100 ? .25 : 0;
+ if(extension)shapeIsoEnter(b);
+ Object.assign(b.style,{left:`${(x-extension)*100/23}%`,top:`${y*100/6.25}%`,width:`${(w+extension-.09)*100/23}%`,height:`${(h-.09)*100/6.25}%`});board.append(b)}x+=w;max=Math.max(max,x);w=h=1}y++}wrap.append(board);body.append(wrap)}
  function any(){const b=make('button','palette-key','Any');attachKeyHint(b,'手动输入 QMK 键码名称或十六进制数值，分配自定义按键。\nEnter a QMK keycode name or hexadecimal value to assign a custom key.','Any');b.onclick=()=>act(async()=>{const value=prompt('输入 QMK 键码名称或 16 位数值（例如 KC_A / 0x0004）');if(value===null)return;const code=codes[value]??Number(value);if(!Number.isInteger(code)||code<0||code>65535)throw Error('无效键码');await pick(code)});return b}
  const panels=new Map();let active=ctx.initialTab||'Basic',disposed=false;
  function prepare(tab){

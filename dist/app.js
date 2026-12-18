@@ -1,7 +1,8 @@
+import {bindLayerTip} from './layer-tip.js?v=5';
 import {readSleepTime,writeSleepTime} from './sleep-time.js';
 import {ReceiverProtocol,ReceiverTransport} from './receiver.js?v=receiver-boot-7';
 const mountEcCalibration=async(host,...args)=>{
- const view=await import('./ec-calibration.js?v=perf1');
+ const view=await import('./ec-calibration.js?v=perf2');
  if(host.isConnected)return view.mountEcCalibration(host,...args);
 };
 import {parseVil,stringifyVil,vilToSnapshot,snapshotToVil} from './vil-file.js';
@@ -20,7 +21,7 @@ const mountSettings=async(host,...args)=>{
 };
 import {installDeviceCache} from './device-cache.js?v=override-repeat-2';
 import {parseLayout,keyShape,keyRectangles,layoutBounds,parseLayoutFile,layoutChoices,changeLayoutChoice,visibleLayout} from './layout.js?v=compound-keys-2';
-import {mountPalette} from './palette.js?v=perf1';
+import {mountPalette} from './palette.js?v=iso1';
 // SPDX-License-Identifier: GPL-2.0-or-later
 import {createLabeler,encoderDirection} from './key-labels.js';
 import {Transport,Keyboard,integer,u16,read16} from './protocol.js?v=perf1';
@@ -224,7 +225,7 @@ async function showVilFile(data,name){
   const layout=definition||fallback;
   const keys=parseLayout(layout).filter(k=>definition||data.layout.some(l=>l[k.row][k.col]!==-1));
   matrix.replaceChildren();
-  drawBoard(matrix,false,true,false,{definition:layout,keys,options:data.layout_options??0,format,
+  drawBoard(matrix,false,true,false,{definition:layout,keys,options:data.layout_options??0,format,layers:data.layout,current:index,
    value:k=>k.encoder?data.encoder_layout?.[index]?.[k.row]?.[k.col]:data.layout[index][k.row][k.col]});
   info.textContent=definition?'物理布局 · '+(definition.name||'已加载'):'当前按矩阵预览，选择对应的布局 JSON 可还原实际键位。';
   toolbar.querySelectorAll('[data-layer]').forEach(b=>b.classList.toggle('active',Number(b.dataset.layer)===index));
@@ -335,7 +336,8 @@ function updateLegend(button,k,code){
   (button.querySelector('.compound-legend')||button).textContent=text;
   drawModifierLegend(button,code,k);
  }
- button.title=text+' · '+hex(code);
+ if(!k.encoder) button.setAttribute('aria-label',text+' · '+pointLabel(k)+' · '+hex(code));
+ if(k.encoder || kb.layers<2) button.title=text+' · '+hex(code);
 }
 async function loadEncoders(device,index,keys){
  const values=new Map();
@@ -395,11 +397,17 @@ function drawBoard(p,test=false,preview=false,adc=false,vil=null){
    b.title=k.row+','+k.col+' · '+(raw??'—');
    b.onclick=null;b.tabIndex=-1;b.style.cursor='default';
   }
+  if(!k.encoder && !test && !adc && (vil ? vil.layers.length>1 : !preview && kb.layers>1)) {
+   b.setAttribute('aria-label',b.textContent+' · '+b.title);
+   b.removeAttribute('title');
+  }
   board.append(b);
   if(!preview&&!test)keys.push({k,b});
  }
  keys.sort((a,b)=>a.k.y-b.k.y||a.k.x-b.k.x);
  boardKeys.set(board,keys);
+ if(vil) bindLayerTip(board,vil.layers.length,()=>vil.current,(l,r,c)=>vil.layers[l][r][c],vil.format);
+ else if(!preview&&!test&&!adc) bindLayerTip(board,kb.layers,()=>layer,kb.code.bind(kb),label);
  wrap.append(board);p.append(wrap);
  return keys;
 }
