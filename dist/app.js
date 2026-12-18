@@ -705,3 +705,20 @@ async function mountSleep(card,device,{notice,run}){
  save.disabled=true;row.append(read,save);card.append(row,status);
  try{const value=await readSleepTime(device.t);input.value=value;input.disabled=false;loaded=true;save.disabled=false;status.textContent=`当前保存值：${value}。时间单位由固件定义。`}catch(e){status.textContent='读取失败：'+e.message+'，可点击读取重试。'}
 }
+
+const copyQQ=$('#copy-qq');
+let copyTimer;
+copyQQ.onclick=async()=>{
+ const label=copyQQ.firstChild;
+ try{
+  await navigator.clipboard.writeText(copyQQ.querySelector('span').textContent);
+  label.textContent='已复制 ';
+ }catch{
+  const selection=window.getSelection();
+  selection.selectAllChildren(copyQQ.querySelector('span'));
+  label.textContent='请手动复制 ';
+ }
+ clearTimeout(copyTimer);
+ copyTimer=setTimeout(()=>label.textContent='QQ ',2000);
+};
+$('#show-wechat').onclick=()=>$('#wechat').showModal();
