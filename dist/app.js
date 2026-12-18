@@ -96,6 +96,13 @@ function addIcon(button,id){
  const path=document.createElementNS(svg.namespaceURI,'path');
  path.setAttribute('d',icons[id]);svg.append(path);button.prepend(svg);
 }
+const configStudio=document.createElement('a');
+configStudio.href='https://zoroada.github.io/Kbd_config_studio/';
+configStudio.target='_blank';
+configStudio.rel='noopener';
+configStudio.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6L10 14m0-9H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5"/></svg>Kbd Config Studio';
+$('nav').append(configStudio);
+
 for(const item of document.querySelectorAll('aside nav button')){
  const id=item.dataset.page;
  if(!icons[id])continue;
