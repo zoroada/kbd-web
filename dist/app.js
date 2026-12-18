@@ -24,7 +24,7 @@ import {parseLayout,keyShape,keyRectangles,layoutBounds,parseLayoutFile,layoutCh
 import {mountPalette} from './palette.js?v=iso1';
 // SPDX-License-Identifier: GPL-2.0-or-later
 import {createLabeler,encoderDirection} from './key-labels.js';
-import {Transport,Keyboard,integer,u16,read16} from './protocol.js?v=perf1';
+import {Transport,Keyboard,integer,u16,read16} from './protocol.js?v=perf2';
 const $=s=>document.querySelector(s), el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
 let userKeys=[],bootDevice=null;
 let receiver=null,receiverInfo=null;
@@ -186,7 +186,44 @@ async function rebootToBootloader(){
   notice('已发送进入 Boot 模式指令，设备将断开并重新枚举。');
  }finally{bootDevice=null}
 }
-async function connect(){if(!navigator.hid)throw Error('浏览器不支持 WebHID，请使用桌面 Chrome 或 Edge');const ds=await navigator.hid.requestDevice({filters:[{usagePage:0xff60,usage:0x61}],exclusionFilters:[{vendorId:0x8888}]});if(!ds.length)return;stopMatrix();const dev=ds[0];if(dev.vendorId===0x8888)throw Error('这是接收器，请进入接收器页面连接');if(receiver?.device===dev){await receiver.close();receiver=null;receiverInfo=null}if(kb?.t?.device?.opened)await kb.t.device.close();kb?.t.dispose();kb=null;previewDefinition=null;notice('正在读取键盘定义与键位…');let next;try{await dev.open();next=new Keyboard(new Transport(dev));await next.init();kb=next;await loadCodes();$('#connect').textContent='重新连接';$('#notice').replaceChildren();await render()}catch(e){next?.t.dispose();await dev.close().catch(()=>{});kb=null;await render();throw e}}
+async function connect(){
+ if(!navigator.hid)throw Error('浏览器不支持 WebHID，请使用桌面 Chrome 或 Edge');
+ const [dev]=await navigator.hid.requestDevice({filters:[{usagePage:0xff60,usage:0x61}],exclusionFilters:[{vendorId:0x8888}]});
+ if(!dev)return;
+ if(dev.vendorId===0x8888)throw Error('这是接收器，请进入接收器页面连接');
+ const dialog=$('#read-progress'),stage=dialog.querySelector('strong'),detail=dialog.querySelector('span');
+ function progress(label,done,total){
+  if(stage.textContent!==label)stage.textContent=label;
+  detail.textContent=total?Math.floor(done*100/total)+'% · '+done+' / '+total+' 字节':dev.productName||'正在读取配置…';
+ }
+ progress('连接键盘');
+ dialog.oncancel=e=>e.preventDefault();
+ dialog.showModal();
+ try{
+  stopMatrix();
+  if(receiver?.device===dev){await receiver.close();receiver=null;receiverInfo=null}
+  if(kb?.t?.device?.opened)await kb.t.device.close();
+  kb?.t.dispose();kb=null;previewDefinition=null;notice('');
+  let next;
+  try{
+   await dev.open();
+   next=new Keyboard(new Transport(dev));
+   await next.init(undefined,progress);
+   kb=next;
+   progress('加载键码表');
+   await loadCodes();
+   progress('显示键盘布局');
+   $('#connect').textContent='重新连接';
+   await render();
+  }catch(e){
+   next?.t.dispose();
+   await dev.close().catch(()=>{});
+   kb=null;await render();throw e;
+  }
+ }catch(e){
+  throw Error(stage.textContent+'时出错：'+e.message,{cause:e});
+ }finally{dialog.close()}
+}
 async function disconnect(){
  const device=kb;if(!device)return;
  stopMatrix();matrixStart=null;device.t.dead=true;

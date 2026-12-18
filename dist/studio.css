@@ -339,3 +339,10 @@ body select:not([multiple]):disabled,#modal .panel>select:disabled{opacity:.52;c
  select option::checkmark{order:1;margin-left:auto}
  select option:disabled{opacity:.5}
 }
+
+#read-progress{position:fixed;inset:0;margin:auto;width:min(320px,90vw);height:fit-content;padding:30px 18px;text-align:center;background:var(--surface)}
+#read-progress::before{content:"";display:block;width:36px;height:36px;margin:0 auto 18px;border:4px solid #007aff20;border-top-color:var(--accent);border-radius:50%;animation:read-spin .8s linear infinite}
+#read-progress strong{display:block;font-size:17px}
+#read-progress span{display:block;margin-top:6px;color:var(--secondary);font-variant-numeric:tabular-nums}
+@keyframes read-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#read-progress::before{animation:none}}

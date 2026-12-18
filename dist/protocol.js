@@ -66,9 +66,25 @@ export class Keyboard{
  send(...a){return this.t.send(a.flat())}
  rebootToBootloader(){return this.t.sendBootloader()}
  vial(cmd,...a){return this.send(254,cmd,...a)}
- async init(definition){let a=await this.send(1);this.via=a[1]*256+a[2];a=await this.vial(0);this.version=read32(a);this.uid=Array.from(a.slice(4,12)).reverse().map(x=>x.toString(16).padStart(2,'0')).join('');if(this.via!==9||this.version>6)throw Error(`暂不支持 VIA ${this.via} / Vial ${this.version}，已停止写入`);if(!definition){a=await this.vial(1);const size=read32(a);if(!size||size>4*1024*1024)throw Error('键盘定义大小无效');const raw=new Uint8Array(size);for(let i=0;i<size;i+=32)raw.set((await this.vial(2,u32(i/32))).slice(0,Math.min(32,size-i)),i);definition=await new Response(new window["xz-decompress"].XzReadableStream(new Blob([raw]).stream())).json()}
- this.definition=definition;this.rows=integer(definition.matrix.rows,32);this.cols=integer(definition.matrix.cols,32);this.layers=(await this.send(17))[1];if(!this.rows||!this.cols||!this.layers||this.layers*this.rows*this.cols*2>65535)throw Error('矩阵或层数无效');this.keymap=await this.buffer(18,this.layers*this.rows*this.cols*2);this.layoutOptions=0;if(definition.layouts.labels){a=await this.send(2,2);this.layoutOptions=new DataView(a.buffer).getUint32(2,false)}if(this.version>=4){a=await this.vial(13,0);this.counts=Array.from(a.slice(0,4));if(this.version<5)this.counts[2]=0}return this}
- async buffer(cmd,size){const out=new Uint8Array(size);for(let i=0;i<size;i+=28){const n=Math.min(28,size-i),a=await this.send(cmd,be16(i),n);if(a[0]!==cmd)throw Error('缓冲区响应命令不匹配');out.set(a.slice(4,4+n),i)}return out}
+ async init(definition,progress=()=>{}){
+ progress('识别键盘协议');
+ let a=await this.send(1);this.via=a[1]*256+a[2];a=await this.vial(0);this.version=read32(a);this.uid=Array.from(a.slice(4,12)).reverse().map(x=>x.toString(16).padStart(2,'0')).join('');if(this.via!==9||this.version>6)throw Error(`暂不支持 VIA ${this.via} / Vial ${this.version}，已停止写入`);if(!definition){
+ progress('读取键盘定义');
+ a=await this.vial(1);const size=read32(a);if(!size||size>4*1024*1024)throw Error('键盘定义大小无效');const raw=new Uint8Array(size);progress('读取键盘定义',0,size);
+ for(let i=0;i<size;i+=32){
+ raw.set((await this.vial(2,u32(i/32))).slice(0,Math.min(32,size-i)),i);
+ progress('读取键盘定义',Math.min(i+32,size),size);
+ }
+ progress('解压键盘定义');
+ definition=await new Response(new window["xz-decompress"].XzReadableStream(new Blob([raw]).stream())).json()}
+ progress('读取键盘层数');
+ this.definition=definition;this.rows=integer(definition.matrix.rows,32);this.cols=integer(definition.matrix.cols,32);this.layers=(await this.send(17))[1];if(!this.rows||!this.cols||!this.layers||this.layers*this.rows*this.cols*2>65535)throw Error('矩阵或层数无效');
+ const size=this.layers*this.rows*this.cols*2;
+ const report=bytes=>progress('读取键位映射',bytes,size);
+ report(0);
+ this.keymap=await this.buffer(18,size,report);
+ this.layoutOptions=0;if(definition.layouts.labels){progress('读取布局选项');a=await this.send(2,2);this.layoutOptions=new DataView(a.buffer).getUint32(2,false)}if(this.version>=4){progress('读取高级功能数量');a=await this.vial(13,0);this.counts=Array.from(a.slice(0,4));if(this.version<5)this.counts[2]=0}return this}
+ async buffer(cmd,size,onRead){const out=new Uint8Array(size);for(let i=0;i<size;i+=28){const n=Math.min(28,size-i),a=await this.send(cmd,be16(i),n);if(a[0]!==cmd)throw Error('缓冲区响应命令不匹配');out.set(a.slice(4,4+n),i);onRead?.(i+n)}return out}
  code(l,r,c){const i=((l*this.rows+r)*this.cols+c)*2;return this.keymap[i]*256+this.keymap[i+1]}
  async setKey(l,r,c,k){integer(l,this.layers-1);integer(r,this.rows-1);integer(c,this.cols-1);integer(k);await this.send(5,l,r,c,be16(k));const i=((l*this.rows+r)*this.cols+c)*2;this.keymap.set(be16(k),i)}
  async encoder(l,i){const a=await this.vial(3,l,i);return [a[0]*256+a[1],a[2]*256+a[3]]}
