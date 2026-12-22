@@ -1,3 +1,4 @@
+import {describeCard,cardDemo,describeMacro} from './card-demo.js?v=3';
 import {bindLayerTip} from './layer-tip.js?v=5';
 import {readSleepTime,writeSleepTime} from './sleep-time.js';
 import {ReceiverProtocol,ReceiverTransport} from './receiver.js?v=receiver-boot-7';
@@ -21,7 +22,7 @@ const mountSettings=async(host,...args)=>{
 };
 import {installDeviceCache} from './device-cache.js?v=override-repeat-2';
 import {parseLayout,keyShape,keyRectangles,layoutBounds,parseLayoutFile,layoutChoices,changeLayoutChoice,visibleLayout} from './layout.js?v=compound-keys-2';
-import {mountPalette} from './palette.js?v=iso1';
+import {mountPalette,keyTone} from './palette.js?v=map1';
 // SPDX-License-Identifier: GPL-2.0-or-later
 import {createLabeler,encoderDirection} from './key-labels.js';
 import {Transport,Keyboard,integer,u16,read16} from './protocol.js?v=perf2';
@@ -50,8 +51,13 @@ installMatrixInputGuard(window,()=>matrixTimer!==null);
 let currentPalette;
 async function render(){currentPalette?.dispose();currentPalette=null;document.querySelector('dialog.device-options[open]')?.close();document.body.classList.toggle('receiver-page',page===12||page>=14);stopMatrix();$('#disconnect').disabled=!kb;const title=$('#title'),connected=!!kb&&page!==12&&page<14;
  title.classList.toggle('connected-name',connected);
- if(connected)$('header').prepend(title);
- else $('#subtitle').before(title);
+ const statusBar=$('#notice');
+ if(connected){
+  $('header').prepend(statusBar,title);
+ }else{
+  $('#subtitle').before(title);
+  $('#content').before(statusBar);
+ }
  if(!kb){
   $('#security-dialog')?.close();
   document.querySelectorAll('dialog.ec-calibration-reminder[open],dialog.key-picker-dialog[open],#modal[open]').forEach(d=>d.close());
@@ -71,7 +77,7 @@ async function render(){currentPalette?.dispose();currentPalette=null;document.q
  $('#subtitle').textContent='下载前请核对型号、硬件版本和轴体类型。';
  const host=panel();
  host.classList.add('firmware-library');
- const {showFirmware}=await import('./firmware.js?v=6');
+ const {showFirmware}=await import('./firmware.js?v=9');
  if(host.isConnected)showFirmware(host);
  return;
 }if(page===12){receiverPage();return}if(!kb&&previewDefinition){renderLayoutPreview();return}if(!kb){$('#title').textContent='连接键盘或加载布局 JSON';$('#subtitle').textContent='通过 USB 连接设备，或打开本地 JSON 预览布局。';document.body.classList.remove('device-ready');const p=panel();p.classList.add('empty');welcome(p);return}document.body.classList.add('device-ready');$('#title').textContent=kb.t.device?.productName||kb.definition.name||'你的键盘工作台';if(page===0)await keymap();else if(page===1)await encoders();else if(page===2)await entryOverview('Macro');else if(page===4||page===5)await entryOverview(page===4?'Tap Dance':'Combo');else if(page>=6&&page<=7)await dynamicUI(page-4);else await security()}
@@ -359,6 +365,7 @@ function layerBar(p,changeLayer){
  p.append(bar);
 }
 function drawModifierLegend(button,code,k){
+ button.dataset.tone=keyTone(code);
  const template=modifierTemplates.get(code&0xff00);
  if(!template)return;
  const host=button.querySelector('.compound-legend')||button;host.replaceChildren();
@@ -510,10 +517,12 @@ async function keymap(){
  for(const {k,b} of keys)if(k.encoder)updateLegend(b,k,values.get(k.row)[k.col]);
 }
 async function cardSummaries(type,device=kb,format=label){
- if(type==='macro'){const macroData=await device.macros();return macroData.map(bytes=>decodeMacro(bytes).map(a=>`${{text:'Tx',tap:'T',down:'D',up:'U',delay:'⏱'}[a.type]}  ${a.type==='text'?a.value:a.type==='delay'?a.value+' ms':format(parse(a.value)).replaceAll('\n',' ')}`))}
- if(type==='repeat'){const entries=[];for(let i=0;i<device.counts[3];i++){const v=await device.dynamic(3,i);entries.push(v[0]||v[1]?[`K  ${format(v[0]).replaceAll('\n',' ')||'—'}`,`A  ${format(v[1]).replaceAll('\n',' ')||'—'}`,(v[3]&8)?'已启用':'未启用']:[])}return entries}
- if(type==='override'){const entries=[];for(let i=0;i<device.counts[2];i++){const v=await device.dynamic(2,i);entries.push(v[0]||v[1]?[`T  ${format(v[0]).replaceAll('\n',' ')||'—'}`,`R  ${format(v[1]).replaceAll('\n',' ')||'—'}`,(v[6]&128)?'已启用':'未启用']:[])}return entries}
- const t=type==='tap'?0:1,entries=[];for(let i=0;i<device.counts[t];i++){const v=await device.dynamic(t,i);entries.push(v.slice(0,4).some(n=>n)||v[t===0?3:4]?type==='tap'?v.slice(0,4).map((n,j)=>`${['Tap','Hold','Double','Tap-Hold'][j]}  ${format(n).replaceAll('\n',' ')||'—'}`).concat(`${v[4]} ms`):[v.slice(0,4).filter(n=>n).map(n=>format(n).replaceAll('\n',' ')).join(' + '),'→ '+(format(v[4])||'—')]:[])}return entries;
+ if(type==='macro'){const macroData=await device.macros();return macroData.map((bytes,i)=>describeMacro(decodeMacro(bytes),i,format))}
+ const id={tap:0,combo:1,override:2,repeat:3}[type],entries=[];
+ for(let i=0;i<device.counts[id];i++){
+  entries.push(describeCard(type,await device.dynamic(id,i),format));
+ }
+ return entries;
 }
 async function selector(host,initialTab){
  // Basic key selection must not wait for macro USB reads. Macro loads on demand.
@@ -560,28 +569,66 @@ async function openKeyPicker(value,onChange,title,options={}){
  try{picker=await mountPalette(host,{codes,label,userKeys,openKeyPicker,layers:device.layers,macroCount:device.macroCount,tapCount:device.counts[0],comboCount:device.counts[1],overrideCount:device.counts[2],repeatCount:device.counts[3],initialTab:'Basic',basicOnly:!!options.basicOnly,act:run,pick:async code=>{integer(code);await onChange(code);dismiss()},readCards:type=>cardSummaries(type,device,format),subscribe:device.viewCache.subscribe,allowEdit:false,editCard:openEntry});if(!dialog.open)picker.dispose()}
  catch(e){dismiss();throw e}
 }
-const dynamicNames=[['轻点','长按','双击','双击后长按','判定时间（ms）'],['输入键 1','输入键 2','输入键 3','输入键 4','输出键'],['触发键','替换键','生效层位掩码','必需修饰位','排除修饰位','抑制修饰位','选项位（128 为启用）'],['原按键','替代按键','允许修饰位','选项位（8 为启用）']];
+const dynamicNames=[['短按','长按','双击','短按后长按','判定时间（ms）'],['输入键 1','输入键 2','输入键 3','输入键 4','输出键'],['触发键','替换键','生效层位掩码','必需修饰位','排除修饰位','抑制修饰位','选项位（128 为启用）'],['原按键','替代按键','允许修饰位','选项位（8 为启用）']];
 async function dynamicUI(type,initialIndex=0){
  const p=panel(['Tap Dance','Combo','Key Override','Alt Repeat Key'][type]);if(!kb.counts[type]){p.append(el('p','','当前固件未提供此功能。'));return}
- const s=select(p,Array.from({length:kb.counts[type]},(_,i)=>[i,String(i)]),initialIndex);s.setAttribute('aria-label','编号');const body=el('div');p.append(body);
+ const s=select(p,Array.from({length:kb.counts[type]},(_,i)=>[i,String(i)]),initialIndex);s.setAttribute('aria-label','编号');const layout=el('div','entry-workspace'),body=el('div'),preview=el('div','entry-live');
+ layout.append(body,preview);p.append(layout);
+ if(editorHost){
+  p.classList.add('action-editor',type<2?'gesture-editor':'rule-editor');
+  $('#modalTitle').textContent=p.querySelector('h3').textContent;
+  p.querySelector('h3').textContent=['动作编号','组合编号','规则编号','规则编号'][type];
+  for(const option of s.options)option.textContent=type===0?'TD('+option.value+')':'# '+option.value;
+ }
+ let readDraft;
+ function refresh(){
+  const {demo}=describeCard(['tap','combo','override','repeat'][type],readDraft(),label);
+  if(demo.configured)demo.status=demo.status.replace('配置预览','编辑预览');
+  const view=cardDemo(demo);
+  if(type===0){
+   view.querySelector('strong').textContent=demo.configured?'动作预览':'动作示例 · 尚未配置';
+   view.querySelector('small')?.remove();
+  }
+  preview.replaceChildren(view);
+ }
+ function picker(value,change,title){
+  return keyPickerButton(value,code=>{change?.(code);refresh()},title);
+ }
+ body.addEventListener('change',refresh);
+ body.addEventListener('input',refresh);
+ body.addEventListener('click',event=>{if(event.target.closest('.advanced-layer-tools'))refresh()});
  async function load(reset=false){const index=Number(s.value);const values=reset?[[0,0,0,0,200],[0,0,0,0,0],[0,0,0,0,0,0,0],[0,0,0,0]][type].slice():[...await kb.dynamic(type,index)];body.replaceChildren();
-  if(type===2||type===3){const read=buildAdvancedEntry(body,type,values,{keyButton:keyPickerButton});const actions=el('div','actions');actions.append(button('重置',()=>load(true)),button('保存',async()=>{await kb.dynamic(type,Number(s.value),read());notice('配置已保存');if($('#modal').open)$('#modal').close()},'primary'));body.append(actions);return}
+  if(type===2||type===3){const read=buildAdvancedEntry(body,type,values,{keyButton:picker});readDraft=read;refresh();const actions=el('div','actions');actions.append(button('重置',()=>load(true)),button('保存',async()=>{await kb.dynamic(type,index,read());notice('配置已保存');if($('#modal').open)$('#modal').close()},'primary'));layout.querySelector(':scope > .actions')?.remove();layout.append(actions);return}
   const inputs=values.map((value,i)=>{
    const isKey=type===0?i<4:type===1?true:i<2;
    if(!isKey)return field(body,dynamicNames[type][i],value,(type===2&&i>=3||type===3&&i>=2)?255:65535);
-   const row=el('div','field'),name=dynamicNames[type][i],key=keyPickerButton(value,null,name);row.append(el('label','',name),key);body.append(row);return key;
+   const row=el('div','field'),name=dynamicNames[type][i],key=picker(value,null,name);row.append(el('label','',name),key);body.append(row);return key;
   });
-  const actions=el('div','actions');actions.append(button('重置',()=>load(true)),button('保存',async()=>{await kb.dynamic(type,Number(s.value),inputs.map((input,i)=>integer(input.value,(type===2&&i>=3||type===3&&i>=2)?255:65535)));notice('配置已保存');if($('#modal').open)$('#modal').close()},'primary'));body.append(actions);
+  readDraft=()=>inputs.map(input=>Number(input.value));refresh();
+  const actions=el('div','actions');actions.append(button('重置',()=>load(true)),button('保存',async()=>{await kb.dynamic(type,index,inputs.map((input,i)=>integer(input.value,(type===2&&i>=3||type===3&&i>=2)?255:65535)));notice('配置已保存');if($('#modal').open)$('#modal').close()},'primary'));body.append(actions);
  }
- s.onchange=()=>run(load);await load();
+ let loaded=initialIndex;
+ s.onchange=()=>{
+  if(busy){s.value=loaded;return}
+  run(async()=>{
+   s.disabled=true;
+   try{await load();loaded=Number(s.value)}
+   catch(error){s.value=loaded;throw error}
+   finally{s.disabled=false}
+  });
+ };
+ await load();
 }
 function encodeMacro(actions){const out=[];for(const a of actions){if(a.type==='text'){const bytes=[...new TextEncoder().encode(a.value)];if(bytes.some(b=>b===0||b<=3))throw Error('文本不能包含宏控制字符');out.push(...bytes)}else if(a.type==='delay'){if(kb.version<2)throw Error('固件不支持延时');const n=integer(a.value,65024);out.push(1,4,n%255+1,Math.floor(n/255)+1)}else{let k=parse(a.value);const op={tap:1,down:2,up:3}[a.type];if(!op)throw Error('未知宏动作');if(kb.version>=2)out.push(1);if(k>255){if(kb.version<5)throw Error('固件不支持扩展宏键码');if(!(k&255))k=(k>>8)|0xff00;out.push(op+4,...u16(k))}else{if(!k)throw Error('宏动作不能使用空键码');out.push(op,k)}}}return out}
 function decodeMacro(bytes){const a=[];let text=[];const flush=()=>{if(text.length){a.push({type:'text',value:new TextDecoder().decode(new Uint8Array(text))});text=[]}};for(let i=0;i<bytes.length;){let op=kb.version>=2?(bytes[i]===1?bytes[i+1]:0):(bytes[i]<=3?bytes[i]:0);if(!op){text.push(bytes[i++]);continue}flush();i+=kb.version>=2?2:1;if(op===4){a.push({type:'delay',value:(bytes[i]-1)+(bytes[i+1]-1)*255});i+=2}else if(op>=1&&op<=7){let k=op>=5?read16(bytes,i):bytes[i];i+=op>=5?2:1;if(k>0xff00)k=(k&255)<<8;a.push({type:['tap','down','up'][(op-1)%4],value:hex(k)})}else throw Error('无法解析的宏操作')}flush();return a}
 async function macroUI(initialIndex=0){
  const p=panel();p.classList.add('macro-workspace');macros=await kb.macros();if(!kb.macroCount){p.append(el('p','','固件未启用宏。'));return}
  let index=initialIndex;const drafts=new Map(),tabs=el('div','macro-tabs'),body=el('div','macro-rows'),footer=el('div','macro-footer'),memory=el('span','muted');let actions=[];
- const tabButtons=macros.map((_,i)=>{const b=button('M'+i,()=>{drafts.set(index,actions);index=i;load()});tabs.append(b);return b});p.append(tabs,body,footer);
- function usage(){try{const size=macros.reduce((sum,m,i)=>sum+(drafts.has(i)?encodeMacro(drafts.get(i)).length:m.length)+1,0);memory.textContent=`宏内存：${size} / ${kb.macroSize} 字节`}catch(e){memory.textContent=e.message}}
+ const tabButtons=macros.map((_,i)=>{const b=button('M'+i,()=>{drafts.set(index,actions);index=i;load()});tabs.append(b);return b});const preview=el('div','entry-live macro-live');
+ p.append(tabs,body,preview,footer);
+ function usage(){
+  preview.replaceChildren(cardDemo(describeMacro(actions,index,label,true).demo));
+  try{const size=macros.reduce((sum,m,i)=>sum+(drafts.has(i)?encodeMacro(drafts.get(i)).length:m.length)+1,0);memory.textContent=`宏内存：${size} / ${kb.macroSize} 字节`}catch(e){memory.textContent=e.message}}
  const editText=button('编辑文本…',()=>{
   const dialog=el('dialog','macro-text-editor'),title=el('h3','','编辑 M'+index+' 文本'),input=el('textarea'),error=el('p','danger'),buttons=el('div','actions');
   input.setAttribute('aria-label','宏动作 JSON');input.spellcheck=false;

@@ -40,9 +40,37 @@ export function latestFiles(items, fallback = bundled) {
 }
 
 async function refresh(fallback) {
+  try {
+    return {files:await liveFiles(fallback)};
+  } catch (error) {
+    try {
+      const response = await fetch(new URL('./firmware-index.json',import.meta.url), {
+        cache:'no-store', signal:AbortSignal.timeout(5000)
+      });
+      if (!response.ok) throw error;
+      const {time,files} = await response.json();
+      if (!Number.isFinite(time)) throw error;
+      const releases = Object.entries(files).map(([tag_name,names])=>({
+        tag_name,assets:names.map(name=>({name,state:'uploaded',size:1}))
+      }));
+      const merged = latestFiles(releases,fallback);
+      try { localStorage.setItem(cacheKey,JSON.stringify({time,files:merged,backup:true})); } catch {}
+      return {files:merged,backup:time};
+    } catch {
+      throw error;
+    }
+  }
+}
+
+async function liveFiles(fallback) {
   const response = await fetch('https://api.github.com/repos/zoroada/keyboard_firmware/releases?per_page=100', {
-    signal: AbortSignal.timeout(8000), cache:'no-cache'
+    signal: AbortSignal.timeout(8000), cache:'no-store'
   });
+  if (response.status === 429 || (response.status === 403 && response.headers.get('x-ratelimit-remaining') === '0')) {
+    const reset = Number(response.headers.get('x-ratelimit-reset')) * 1000;
+    const retry = reset > Date.now() ? new Date(reset).toLocaleTimeString('zh-CN') + ' 后重试' : '稍后重试';
+    throw Object.assign(new Error('GitHub 请求次数已达上限'), {retry});
+  }
   if (!response.ok) throw Error('GitHub ' + response.status);
   const files = latestFiles(await response.json(), fallback);
   try { localStorage.setItem(cacheKey, JSON.stringify({time:Date.now(),files})); } catch {}
@@ -52,46 +80,74 @@ async function refresh(fallback) {
 export function showFirmware(host) {
   let cached;
   try { cached = JSON.parse(localStorage.getItem(cacheKey)); } catch {}
-  const initial = cached?.files || bundled;
-  renderFiles(host, initial);
-  if (Date.now() - cached?.time < 24 * 60 * 60 * 1000) return;
-  const status = document.createElement('p');
-  status.className = 'muted';
-  status.textContent = '正在检查 GitHub 最新固件…';
-  host.querySelector('.fw-tools').after(status);
-  pending ??= refresh(initial).finally(() => { pending = null; });
-  pending.then(files => {
-    if (!status.isConnected) return;
-    status.remove();
-    if (JSON.stringify(initial) !== JSON.stringify(files)) renderFiles(host, files);
-  }).catch(() => {
-    status.textContent = '暂时无法检查更新，当前显示上次保存的固件清单。';
-  });
+  let current = cached?.files || bundled;
+  const bar = document.createElement('div');
+  bar.className = 'fw-refresh';
+  bar.innerHTML = '<span role="status"></span><button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg>刷新固件</button>';
+  const button = bar.querySelector('button');
+  const status = bar.querySelector('span');
+  const list = document.createElement('div');
+  host.replaceChildren(bar,list);
+  renderFiles(list,current);
+
+  async function check() {
+    if (button.disabled) return;
+    button.disabled = true;
+    status.textContent = '正在检查 GitHub 最新固件…';
+    try {
+      pending ??= refresh(current).finally(() => { pending = null; });
+      const {files,backup} = await pending;
+      if (!host.contains(bar)) return;
+      const changed = JSON.stringify(current) !== JSON.stringify(files);
+      if (changed) renderFiles(list,files);
+      current = files;
+      status.textContent = backup
+        ? '备用清单 · 更新于 ' + new Date(backup).toLocaleString('zh-CN')
+        : changed ? '固件清单已更新' : '已是最新版本';
+    } catch (error) {
+      status.textContent = error.retry ? 'GitHub 请求次数已达上限，已保留清单，请' + error.retry : '刷新失败，已保留原有清单，请稍后重试。';
+    } finally {
+      button.disabled = false;
+    }
+  }
+  button.onclick = check;
+  if (!cached?.backup && Date.now() - cached?.time < 24 * 60 * 60 * 1000) {
+    status.textContent = '上次检查 ' + new Date(cached.time).toLocaleString('zh-CN');
+  } else {
+    check();
+  }
 }
 
 function renderFiles(host, releases) {
   const previous = host.querySelector('input');
   const focused = previous && document.activeElement === previous;
-  let active = host.querySelector('[aria-pressed=true]')?.value || 'receiver';
+  let active = host.querySelector('[aria-pressed=true]')?.value || '';
   host.innerHTML = `<div class="fw-tools">
     <div class="fw-tabs" role="group" aria-label="固件类型"></div>
-    <input type="search" placeholder="搜索当前分类的型号或文件名" aria-label="搜索当前分类的型号或文件名">
+    <input hidden type="search" placeholder="搜索当前分类的型号或文件名" aria-label="搜索当前分类的型号或文件名">
     <output aria-live="polite"></output>
   </div>`;
   const search = host.querySelector('input');
   const tabs = host.querySelector('.fw-tabs');
   search.value = previous?.value || '';
-  if (focused) search.focus({preventScroll:true});
+
   for (const [id,label] of Object.entries(types)) {
     const button = document.createElement('button');
     button.type = 'button';
     button.value = id;
-    button.textContent = label;
+    const count=Object.values(releases).flat().filter(file=>firmwareType(file)===id).length;
+    const icons={
+      receiver:'M8 9V3h8v6M11 5v1m2-1v1M6 9h12v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2zM10 16h4',
+      ec:'M3 8h18M3 16h18M12 3v5m0 8v5M5 12h14',
+      mx:'M4 17l2-12h12l2 12M3 17h18v3H3zM9 9h6'
+    };
+    button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[id]+'"/></svg><strong></strong><span></span>';
+    button.querySelector('strong').textContent=label+(id==='receiver'?'':'键盘');
+    button.querySelector('span').textContent=count+' 个固件';
     button.setAttribute('aria-pressed', String(id === active));
     button.onclick = () => {
-      if (active === id) return;
-      active = id;
-      for (const tab of tabs.children) tab.setAttribute('aria-pressed', String(tab === button));
+      active = active === id ? '' : id;
+      for (const tab of tabs.children) tab.setAttribute('aria-pressed', String(tab.value === active));
       search.value = '';
       search.oninput();
       if (host.getBoundingClientRect().top < 0) host.scrollIntoView();
@@ -106,18 +162,21 @@ function renderFiles(host, releases) {
     const title = section.querySelector('b');
     section.querySelector('span').textContent = tag;
     section.querySelector('a').href = base + '/tag/' + tag;
+    const grid=document.createElement('div');
+    grid.className='fw-grid';
+    section.append(grid);
     const rows = files.map(file => {
       const name = /^Zoro-kbd-2\.4G-Receiver-/i.test(file) ? 'Zoro 2.4G 接收器' : file.replace(/(-v[\d.]+-\d+)?\.uf2$/i, '');
       const type = firmwareType(name);
-      const row = document.createElement('div');
-      row.className = 'fw-row';
-      row.innerHTML = '<div><strong></strong><small></small></div><a target="_blank" rel="noopener noreferrer">下载 UF2</a>';
+      const row = document.createElement('a');
+      row.className = 'fw-download';
+      row.href = base + '/download/' + tag + '/' + encodeURIComponent(file);
+      row.download = file;
+      row.setAttribute('aria-label','下载 '+file);
+      row.innerHTML = '<strong></strong><small></small><span>下载 UF2 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></span>';
       row.querySelector('strong').textContent = name;
       row.querySelector('small').textContent = file;
-      const link = row.querySelector('a');
-      link.href = base + '/download/' + tag + '/' + encodeURIComponent(file);
-      link.setAttribute('aria-label','下载 '+file);
-      section.append(row);
+      grid.append(row);
       return {row, type, key: normalize(types[type]+label+' '+name+' '+file)};
     });
     host.append(section);
@@ -138,8 +197,14 @@ function renderFiles(host, releases) {
   search.oninput = () => {
     const query = normalize(search.value);
     const count = sections.reduce((total,filter) => total + filter(query), 0);
-    empty.hidden = count > 0;
+    search.hidden = !active;
+    empty.hidden = !active || count > 0;
+    if (!active) {
+      summary.textContent = '选择设备类型，查看可下载的固件';
+      return;
+    }
     summary.textContent = query ? '找到 ' + count + ' 个文件' : '共 ' + count + ' 个文件';
   };
   search.oninput();
+  if (focused) search.focus({preventScroll:true});
 }

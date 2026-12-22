@@ -1,4 +1,7 @@
+import {backlightDemo} from './backlight-demo.js';
+import {cardDemo,settingsPreview} from './card-demo.js?v=3';
 // SPDX-License-Identifier: GPL-2.0-or-later
+import {quantumSteps,tapHoldOutputs} from './quantum-demo.js?v=2';
 const meanings={
 KC_NO:'不发送任何按键；此位置禁用。',KC_TRNS:'透明键：继续使用下方有效层在同一位置的按键。',
 KC_ESCAPE:'Escape：退出或取消当前操作。',KC_ENTER:'回车：确认或换行。',KC_BSPACE:'退格：删除光标前的字符。',KC_DELETE:'Delete：删除光标后的字符或所选内容。',KC_TAB:'Tab：制表或切换焦点。',KC_SPACE:'输入空格。',KC_CAPSLOCK:'切换英文字母大小写锁定。',KC_NUMLOCK:'切换数字小键盘锁定。',KC_PSCREEN:'Print Screen：截取屏幕，具体行为由系统决定。',KC_SCROLLLOCK:'切换滚动锁定。',KC_PAUSE:'Pause / Break：暂停或中断，由当前应用决定。',KC_INSERT:'切换插入／覆盖输入模式。',KC_HOME:'跳到行首或内容开头。',KC_END:'跳到行尾或内容末尾。',KC_PGUP:'向上翻页。',KC_PGDOWN:'向下翻页。',KC_LEFT:'光标向左移动。',KC_RIGHT:'光标向右移动。',KC_UP:'光标向上移动。',KC_DOWN:'光标向下移动。',KC_APPLICATION:'打开上下文菜单。',
@@ -25,7 +28,7 @@ export function describeKey(name,display='',original={}){
  return `发送「${display.replaceAll('\n',' ')||name}」按键；输出及操作由当前系统、键盘布局和应用决定。`;
 }
 export function attachKeyHint(button,meaning,identity=''){
- const text=meaning+(identity?'\n'+identity:'');button.title=text;
+ const text=meaning+(identity?'\n'+identity:'');
  button.setAttribute('aria-description',text);
 }
 // One set of listeners per palette, shared across its tabs.
@@ -46,10 +49,181 @@ export function installKeyHints(root){
  root.addEventListener('click',hideHint);
  return hideHint;
 }
-let tip;
-function hideHint(){if(tip)tip.hidden=true}
-function showHint(button,text){if(!tip){tip=document.createElement('div');tip.className='key-hint';tip.setAttribute('role','tooltip');document.body.append(tip);window.addEventListener('scroll',hideHint,true);window.addEventListener('resize',hideHint)}tip.textContent=text;tip.hidden=false;const r=button.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(r.left,window.innerWidth-330))+'px';tip.style.top=Math.max(8,r.top-tip.offsetHeight-8)+'px'}
+let tip, demoTimer;
+function hideHint(){
+ clearTimeout(demoTimer);
+ if(tip)tip.hidden=true;
+}
 
+export function layerDemoSteps(name,index,count){
+ const base=index===0&&count>1&&['TO','DF'].includes(name)?1:0;
+ const start=['初始',base,false,650];
+ const hold=['按住启用',index,true,1450];
+ const release=['松开还原',base,false,1450];
+ const press=['按下',index,true,550];
+ const stay=['松开保持',index,false,1550];
+ switch(name){
+  case 'MO':return [start,hold,release];
+  case 'TO':return [start,['切换图层',index,true,700],stay];
+  case 'DF':return [start,['设为默认',index,true,800],['默认层已变',index,false,1700]];
+  case 'TG':return [start,['按下开启',index,true,550],stay,['再按关闭',base,true,650],['已关闭',base,false,1150]];
+  case 'OSL':return [start,press,['等待下一键',index,false,950],['使用下一键',index,false,850],['用完还原',base,false,1250]];
+  case 'TT':return [start,hold,release];
+ }
+}
+
+function addLayerDemo({name,index,count}){
+ const steps=layerDemoSteps(name,index,count);
+ const demo=document.createElement('div');
+ demo.className='layer-demo layer-preview';
+ demo.setAttribute('aria-hidden','true');
+ const titles={MO:'按住临时启用',TO:'切换后保持',DF:'更改默认层',TG:'再次按下关闭',OSL:'仅下一键生效',TT:'长按与连点对比'};
+ const heading=document.createElement('strong');
+ heading.textContent=titles[name]+' · 目标层 '+index+'（第 '+(index+1)+' 层）';
+ demo.append(heading);
+ const lanes=document.createElement('section');
+ demo.append(lanes);
+ function lane(title){
+  const cell=document.createElement('section');
+  cell.innerHTML='<small></small><kbd></kbd><span></span><b></b>';
+  cell.firstChild.textContent=title;
+  const key=cell.querySelector('kbd');
+  const keyName=name+'('+index+')';
+  key.textContent=keyName;
+  lanes.append(cell);
+  return ([label,n,down],burst=false)=>{
+   const next=name==='OSL'&&label==='使用下一键';
+   key.textContent=next?'A':keyName;
+   key.classList.toggle('down',(down||next)&&!burst);
+   key.classList.toggle('burst',burst);
+   cell.querySelector('span').textContent=label;
+   cell.lastChild.textContent='层 '+n;
+  };
+ }
+ const first=lane(name==='TT'?'长按':'');
+ const second=name==='TT'?lane('连续轻点'):null;
+ const track=document.createElement('div');
+ track.className='demo-track';
+ if(!second){
+  for(let i=0;i<count;i++){
+   const chip=document.createElement('i');
+   chip.textContent=i;
+   track.append(chip);
+  }
+  demo.append(track);
+ }
+ if(index===0&&steps[0][1]===0){
+  const note=document.createElement('small');
+  note.textContent='示例默认层为 0，操作前后层号相同';
+  demo.append(note);
+ }
+ tip.prepend(demo);
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ playSteps(demo,steps,i=>{
+  if(second&&reduced)i=2;
+  first(steps[i]);
+  if(second)second([steps[0],['快速连点',index,true],['松开保持',index,false]][i],i===1&&!reduced);
+  for(const chip of track.children)chip.classList.toggle('lit',Number(chip.textContent)===steps[i][1]);
+  demo.classList.toggle('next-key',name==='OSL'&&i===3);
+ });
+}
+
+function playSteps(demo,steps,render){
+ const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ function draw(i){
+  render(i);
+  if(!reduced)demoTimer=setTimeout(()=>{
+   if(demo.isConnected)draw((i+1)%steps.length);
+  },steps[i][3]??(i===0&&!steps[i][2]?850:1350));
+ }
+ draw(reduced?steps.findIndex(step=>step[2]):0);
+}
+
+function addQuantumDemo(button){
+ const name=button.dataset.quantum;
+ const outputs=tapHoldOutputs(name);
+ if(outputs){
+  const comparison=document.createElement('div');
+  comparison.className='tap-hold-demo';
+  const caption=document.createElement('strong');
+  caption.textContent=name.endsWith('(kc)')?name.replace('(kc)','(A)')+' · 以 A 为例':button.textContent.replace(/\s+/g,' ');
+  comparison.append(caption);
+  outputs.forEach((output,i)=>{
+   const panel=document.createElement('div');
+   panel.innerHTML='<kbd></kbd><b></b>';
+   panel.firstChild.textContent=i?'长按':'短按';
+   panel.lastChild.textContent=output;
+   comparison.append(panel);
+  });
+  tip.prepend(comparison);
+  return;
+ }
+ const steps=quantumSteps(name);
+ const demo=document.createElement('div');
+ demo.className='layer-demo quantum-demo';
+ demo.setAttribute('aria-hidden','true');
+ demo.innerHTML='<div><kbd></kbd><span></span><b></b></div><div class="demo-track"></div>';
+ const key=demo.querySelector('kbd'),action=demo.querySelector('span'),result=demo.querySelector('b');
+ key.textContent=button.textContent.replace(/\s+/g,' ').replace(/ ?\(kc\)/,'(A)');
+ const track=demo.lastElementChild;
+ for(const [label] of steps){
+  const chip=document.createElement('i');
+  chip.textContent=label;
+  track.append(chip);
+ }
+ tip.prepend(demo);
+ playSteps(demo,steps,i=>{
+  const [label,output,down]=steps[i];
+  key.classList.toggle('down',down);
+  action.textContent=label+' →';
+  result.textContent=output;
+  Array.from(track.children).forEach((chip,j)=>chip.classList.toggle('lit',i===j));
+ });
+}
+
+function showHint(button,text){
+ hideHint();
+ if(!tip){
+  tip=document.createElement('div');
+  tip.className='key-hint';
+  tip.setAttribute('role','tooltip');
+  window.addEventListener('scroll',hideHint,true);
+  window.addEventListener('resize',hideHint);
+  window.addEventListener('blur',hideHint);
+ }
+ (button.closest('dialog')||document.body).append(tip);
+ tip.classList.toggle('card-hint',!!button.cardDemo);
+ tip.style.zoom='';
+ tip.textContent=text;
+ if(button.cardDemo){
+  const name=button.querySelector('.entry-name')?.textContent||button.textContent;
+  tip.replaceChildren(cardDemo(button.cardDemo),settingsPreview(button.cardDemo,name));
+ }
+ if(button.dataset.backlight)tip.prepend(backlightDemo(button.dataset.backlight,button.textContent));
+ if(button.layerDemo)addLayerDemo(button.layerDemo);
+ if(button.dataset.quantum)addQuantumDemo(button);
+ tip.hidden=false;
+ const r=button.getBoundingClientRect();
+ if(button.cardDemo){
+  const space=Math.max(r.top,innerHeight-r.bottom)-16;
+  const scale=Math.min(1,Math.max(space,(innerHeight-16)*0.72)/tip.offsetHeight);
+  tip.style.zoom=String(scale);
+  const {width,height}=tip.getBoundingClientRect();
+  let left=Math.max(8,Math.min(r.left,innerWidth-width-8));
+  let top=r.top>=height+16?r.top-height-8:r.bottom+8;
+  if(top+height>innerHeight-8){
+   top=Math.max(8,Math.min(r.top,innerHeight-height-8));
+   if(r.right+width+16<=innerWidth)left=r.right+8;
+   else if(r.left>=width+16)left=r.left-width-8;
+  }
+  tip.style.left=left/scale+'px';
+  tip.style.top=top/scale+'px';
+  return;
+ }
+ const h=tip.offsetHeight;
+ tip.style.left=Math.max(8,Math.min(r.left,innerWidth-tip.offsetWidth-8))+'px';
+ tip.style.top=Math.max(8,r.top>=h+16?r.top-h-8:Math.min(r.bottom+8,innerHeight-h-8))+'px';
+}
 const englishBasic={KC_NO:'No key: sends no input.',KC_TRNS:'Transparent: use the key at this position on the next active lower layer.',KC_ESCAPE:'Escape: cancel or exit.',KC_ENTER:'Enter: confirm or insert a line break.',KC_BSPACE:'Backspace: delete the character before the cursor.',KC_DELETE:'Delete: remove the character after the cursor or the selected item.',KC_TAB:'Tab: insert a tab or move focus.',KC_SPACE:'Insert a space.',KC_CAPSLOCK:'Toggle Caps Lock.',KC_NUMLOCK:'Toggle Num Lock.',KC_PSCREEN:'Print Screen: capture the screen; behavior depends on the operating system.',KC_SCROLLLOCK:'Toggle Scroll Lock.',KC_PAUSE:'Pause / Break: behavior depends on the application.',KC_INSERT:'Toggle insert / overwrite mode.',KC_HOME:'Move to the beginning of the line or content.',KC_END:'Move to the end of the line or content.',KC_PGUP:'Page up.',KC_PGDOWN:'Page down.',KC_LEFT:'Move left.',KC_RIGHT:'Move right.',KC_UP:'Move up.',KC_DOWN:'Move down.',KC_APPLICATION:'Open the context menu.'};
 export function englishDescription(name,display='',original={}){
  if(original[name])return original[name];

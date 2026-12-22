@@ -1,4 +1,6 @@
-import {installKeyHints,bilingualDescription,attachKeyHint} from './key-descriptions.js?v=perf1';
+import {customDemo} from './card-demo.js?v=3';
+import {openAnyKey} from './any-key.js';
+import {installKeyHints,bilingualDescription,attachKeyHint} from './key-descriptions.js?v=lights1';
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Layouts and categories are exported from the Vial desktop application.
 const make=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls||'';if(text!==undefined)e.textContent=text;return e};
@@ -24,14 +26,14 @@ export async function mountPalette(host,ctx){
  const buttons=[];
  const userCodes=new Map(ctx.userKeys?.map(k=>[k.code,k]));
  const choose=(code)=>act(()=>pick(code));
- function key(name,code=codes[name]){if(!Number.isInteger(code))return null;const display=label(code);const b=make('button','palette-key',name.endsWith('(kc)')?name.replace('(kc)','\n(kc)').replace('LSFT','LSft').replace('LCTL','LCtl').replace('RSFT','RSft').replace('RCTL','RCtl'):display);const user=userCodes.get(code);attachKeyHint(b,user?(user.custom?user.description:`用户自定义按键 ${code-codes.QK_KB}，具体功能由键盘固件定义。\n${user.description}; behavior is defined by the keyboard firmware.`):bilingualDescription(name,display,descriptions),name+' · 0x'+code.toString(16).padStart(4,'0'));b.setAttribute('aria-label',display.replaceAll('\n',' ')||'空按键');b.onclick=()=>{if(name.endsWith('(kc)')){act(async()=>{await ctx.openKeyPicker(0,base=>{if(base>255)throw Error('请选择基础按键');return pick(code|base)},'选择基础按键',{basicOnly:true})})}else choose(code)};return b}
- function flow(names,body){const f=make('div','key-flow');for(const name of names){const b=key(name);if(b)f.append(b)}body.append(f)}
+ function key(name,code=codes[name]){if(!Number.isInteger(code))return null;const display=label(code);const b=make('button','palette-key',name.endsWith('(kc)')?name.replace('(kc)','\n(kc)').replace('LSFT','LSft').replace('LCTL','LCtl').replace('RSFT','RSft').replace('RCTL','RCtl'):display);b.dataset.tone=keyTone(code);const user=userCodes.get(code);if(user)b.cardDemo=customDemo(user);attachKeyHint(b,user?(user.custom?user.description:`用户自定义按键 ${code-codes.QK_KB}，具体功能由键盘固件定义。\n${user.description}; behavior is defined by the keyboard firmware.`):bilingualDescription(name,display,descriptions),name+' · 0x'+code.toString(16).padStart(4,'0'));b.setAttribute('aria-label',display.replaceAll('\n',' ')||'空按键');b.onclick=()=>{if(name.endsWith('(kc)')){act(async()=>{await ctx.openKeyPicker(0,base=>{if(base>255)throw Error('请选择基础按键');return pick(code|base)},'选择基础按键',{basicOnly:true})})}else choose(code)};return b}
+ function flow(names,body){const f=make('div','key-flow');for(const name of names){const b=key(name);if(b){if(data.groups.KEYCODES_BACKLIGHT.includes(name))b.dataset.backlight=name;f.append(b)}}body.append(f)}
  function physical(rows,body){const wrap=make('div','palette-layout-scroll'),board=make('div','palette-layout');let y=0,max=0;
  for(const row of rows){let x=0,w=1,h=1;for(const item of row){if(typeof item==='object'){x+=item.x||0;y+=item.y||0;w=item.w||w;h=item.h||h;continue}const b=key(item);if(b){b.classList.add('layout-key');
  const extension=item==='KC_ENTER' && h===2 && rows===data.layouts.iso_100 ? .25 : 0;
  if(extension)shapeIsoEnter(b);
  Object.assign(b.style,{left:`${(x-extension)*100/23}%`,top:`${y*100/6.25}%`,width:`${(w+extension-.09)*100/23}%`,height:`${(h-.09)*100/6.25}%`});board.append(b)}x+=w;max=Math.max(max,x);w=h=1}y++}wrap.append(board);body.append(wrap)}
- function any(){const b=make('button','palette-key','Any');attachKeyHint(b,'手动输入 QMK 键码名称或十六进制数值，分配自定义按键。\nEnter a QMK keycode name or hexadecimal value to assign a custom key.','Any');b.onclick=()=>act(async()=>{const value=prompt('输入 QMK 键码名称或 16 位数值（例如 KC_A / 0x0004）');if(value===null)return;const code=codes[value]??Number(value);if(!Number.isInteger(code)||code<0||code>65535)throw Error('无效键码');await pick(code)});return b}
+ function any(){const b=make('button','palette-key','Any');attachKeyHint(b,'手动输入 QMK 键码名称或十六进制数值，分配自定义按键。\nEnter a QMK keycode name or hexadecimal value to assign a custom key.','Any');b.onclick=()=>openAnyKey(ctx,choose);return b}
  const panels=new Map();let active=ctx.initialTab||'Basic',disposed=false;
  function prepare(tab){
   if(panels.has(tab))return panels.get(tab);
@@ -53,7 +55,9 @@ export async function mountPalette(host,ctx){
     const valid=names.filter(n=>Number.isInteger(codes[n]));if(!valid.length)continue;
     const box=make('section','quantum-region');box.dataset.kind=title;
     box.style.setProperty('--region-span',valid.length>24?'4':valid.length>14?'3':valid.length>8?'2':'2');
-    box.append(make('h4','',heading));flow(valid,box);columns[columnFor[heading]??7].append(box);
+    box.append(make('h4','',heading));flow(valid,box);
+    box.querySelectorAll(".palette-key").forEach((button,i)=>{button.dataset.quantum=valid[i]});
+    columns[columnFor[heading]??7].append(box);
    }
   };
   const mods=data.groups.KEYCODES_MODIFIERS||[],quantum=data.groups.KEYCODES_QUANTUM||[];
@@ -75,9 +79,11 @@ export async function mountPalette(host,ctx){
   const assigned=new Set(functional.flatMap(g=>g[1]));functional.push(['其他',quantum.filter(n=>!assigned.has(n))]);
   section('功能',functional);return;
  }
- if(tab==='Layers'){const f=make('div','key-flow');for(const [base,name] of [['QK_MOMENTARY','MO'],['QK_TO','TO'],['QK_DEF_LAYER','DF'],['QK_TOGGLE_LAYER','TG'],['QK_ONE_SHOT_LAYER','OSL'],['QK_LAYER_TAP_TOGGLE','TT']])for(let i=0;i<layers;i++){const b=key(`${name}(${i})`,codes[base]+i);if(b)f.append(b)}body.append(f);return}
+ if(tab==='Layers'){const f=make('div','key-flow');for(const [base,name] of [['QK_MOMENTARY','MO'],['QK_TO','TO'],['QK_DEF_LAYER','DF'],['QK_TOGGLE_LAYER','TG'],['QK_ONE_SHOT_LAYER','OSL'],['QK_LAYER_TAP_TOGGLE','TT']])for(let i=0;i<layers;i++){const b=key(`${name}(${i})`,codes[base]+i);if(b){b.layerDemo={name,index:i,count:layers};f.append(b)}}body.append(f);return}
  if(['Macro','Tap Dance','Combo','Key Override','Alt Repeat Key'].includes(tab)){const type=tab==='Macro'?'macro':tab==='Tap Dance'?'tap':tab==='Key Override'?'override':tab==='Alt Repeat Key'?'repeat':'combo',grid=make('div','entry-cards');body.append(grid);const loading=make('p','muted','正在后台读取配置…');grid.append(loading);const summaries=await readCards(type);if(disposed||panels.get(tab)!==body)return;grid.replaceChildren();const count=type==='macro'?summaries.length:{tap:tapCount,combo:comboCount,override:overrideCount,repeat:repeatCount}[type];if(!count){grid.append(make('p','muted','当前固件未提供此功能。'));return}
- for(let i=0;i<count;i++){const card=make('div','entry-card'),name=type==='macro'?`M${i}`:type==='tap'?`TD(${i})`:(type==='override'||type==='repeat')?String(i):`Combo ${i}`,main=make('button','entry-main');main.append(make('strong','entry-name',name));const lines=summaries[i]||[];if(!lines.length)main.append(make('span','entry-empty','N/C'));else{const preview=make('span','entry-preview');lines.forEach(line=>preview.append(make('span','',line)));main.append(preview)}attachKeyHint(main,type==='repeat'?'配置替代重复键的原按键与替代按键。\nConfigure the original key and its alternative repeat key.':type==='override'?'满足修饰键条件时，将触发键替换为另一个按键。点击编辑。\nReplace a trigger key when modifier conditions match. Click to edit.':type==='combo'?'同时按下配置的多个输入键时，触发此组合键的输出动作。点击编辑。\nPress the configured input keys together to trigger the combo output. Click to edit.':bilingualDescription(name,name),name+(lines.length?'\n'+lines.join('\n'):' · 尚未配置'));main.onclick=()=>{if(type==='combo'||type==='override'||type==='repeat'){if(ctx.allowEdit!==false)act(()=>editCard(type,i))}else choose(codes[type==='macro'?'QK_MACRO':'QK_TAP_DANCE']+i);grid.querySelectorAll('.entry-card').forEach(c=>c.classList.remove('selected'));card.classList.add('selected')};const edit=make('button','entry-edit','编辑');edit.setAttribute('aria-label',`编辑 ${name}`);attachKeyHint(edit,`打开 ${name} 的动作配置。\nEdit the actions configured in ${name}.`);edit.onclick=()=>act(()=>editCard(type,i));card.append(main);if(ctx.allowEdit!==false)card.append(edit);grid.append(card)}if(type==='override'){body.append(make('p','muted','Key Override 对整个键盘生效，不需要分配到单独按键。'));flow(['QK_KEY_OVERRIDE_TOGGLE','QK_KEY_OVERRIDE_ON','QK_KEY_OVERRIDE_OFF','KO_TOGG','KO_ON','KO_OFF'],body)}return}
+ for(let i=0;i<count;i++){const card=make('div','entry-card'),name=type==='macro'?`M${i}`:type==='tap'?`TD(${i})`:(type==='override'||type==='repeat')?String(i):`Combo ${i}`,main=make('button','entry-main');main.append(make('strong','entry-name',name));const entry=summaries[i];
+ if(entry?.demo)main.cardDemo=entry.demo;
+ const lines=entry?.lines??entry??[];if(!lines.length)main.append(make('span','entry-empty','N/C'));else{const preview=make('span','entry-preview');lines.forEach(line=>preview.append(make('span','',line)));main.append(preview)}attachKeyHint(main,type==='repeat'?'配置替代重复键的原按键与替代按键。\nConfigure the original key and its alternative repeat key.':type==='override'?'满足修饰键条件时，将触发键替换为另一个按键。点击编辑。\nReplace a trigger key when modifier conditions match. Click to edit.':type==='combo'?'同时按下配置的多个输入键时，触发此组合键的输出动作。点击编辑。\nPress the configured input keys together to trigger the combo output. Click to edit.':bilingualDescription(name,name),name+(lines.length?'\n'+lines.join('\n'):' · 尚未配置'));main.onclick=()=>{if(type==='combo'||type==='override'||type==='repeat'){if(ctx.allowEdit!==false)act(()=>editCard(type,i))}else choose(codes[type==='macro'?'QK_MACRO':'QK_TAP_DANCE']+i);grid.querySelectorAll('.entry-card').forEach(c=>c.classList.remove('selected'));card.classList.add('selected')};const edit=make('button','entry-edit','编辑');edit.setAttribute('aria-label',`编辑 ${name}`);attachKeyHint(edit,`打开 ${name} 的动作配置。\nEdit the actions configured in ${name}.`);edit.onclick=()=>act(()=>editCard(type,i));card.append(main);if(ctx.allowEdit!==false)card.append(edit);grid.append(card)}if(type==='override'){body.append(make('p','muted','Key Override 对整个键盘生效，不需要分配到单独按键。'));flow(['QK_KEY_OVERRIDE_TOGGLE','QK_KEY_OVERRIDE_ON','QK_KEY_OVERRIDE_OFF','KO_TOGG','KO_ON','KO_OFF'],body)}return}
  const groups={Quantum:['KEYCODES_BOOT','KEYCODES_MODIFIERS','KEYCODES_QUANTUM'],Backlight:['KEYCODES_BACKLIGHT'],'App, Media and Mouse':['KEYCODES_MEDIA'],User:['KEYCODES_USER']};let names=(groups[tab]||[]).flatMap(g=>data.groups[g]||[]);flow(names,body);
  if(tab==='User'&&!names.length)flow(Object.keys(codes).filter(n=>/^USER|^QK_KB/.test(n)),body);
  }
@@ -92,4 +98,14 @@ export async function mountPalette(host,ctx){
  });
  const dispose=()=>{disposed=true;hideHint();unsubscribe?.();panels.clear()};
  return {select:draw,dispose};
+}
+
+// USB HID keyboard usages shared by the device layout and the key picker.
+export function keyTone(code){
+ if(code===41)return 'escape';
+ if(code===40||code===88)return 'enter';
+ if(code>=79&&code<=82)return 'arrow';
+ if((code>=224&&code<=231)||[42,43,44,57,76,101].includes(code))return 'modifier';
+ if(code>=58&&code<=69)return 'function';
+ return 'regular';
 }
