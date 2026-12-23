@@ -117,13 +117,25 @@ for(const item of document.querySelectorAll('aside nav button')){
 }
 
 
+let welcomeArt;
+function chooseWelcomeArt(){
+ const colors=['cartoon','black','white','blue','violet','orange','pink'];
+ const key='st65.lastColor';
+ let previous;
+ try { previous=sessionStorage.getItem(key); } catch { /* Storage disabled */ }
+ const choices=colors.filter(color=>color!==previous);
+ const color=choices[Math.floor(Math.random()*choices.length)];
+ try { sessionStorage.setItem(key,color); } catch { /* Storage disabled */ }
+ return 'st65-'+color+'.png?v=2';
+}
+
 function welcome(panel){
  const copy=el('div','welcome-copy'),actions=el('div','welcome-actions');
  const files=button('加载布局',openFileMenu);
  files.setAttribute('aria-haspopup','dialog');
  actions.append(button('连接键盘',connect,'primary'),files);
  copy.append(el('h2','','配置你的键盘'),el('p','','使用 Chrome 或 Edge 通过 USB 连接键盘，或载入本地布局进行预览。'),actions);
- const art=el('img');art.src='keyboard.svg?v=mac1';art.width=660;art.height=260;art.alt='';
+ const art=el('img');art.src=(welcomeArt ??= chooseWelcomeArt());art.width=2172;art.height=724;art.alt='ST65 QGAA 电路板元件面';
  panel.append(art,copy);
 }
 async function connectReceiver(){

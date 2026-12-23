@@ -7,7 +7,7 @@
 body{background:#f5f5f7;color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
 aside{background:linear-gradient(160deg,#edf1f7 0%,#e8eaf0 50%,#eeeeF4);border-right:1px solid var(--line);overflow:auto;padding:20px 12px}
 .brand{display:flex;align-items:center;gap:9px;font-size:18px;letter-spacing:-.55px;font-weight:650;padding-inline:8px}
-.brand svg{width:32px;height:32px;filter:drop-shadow(0 1px 1px #193a7829)}
+.brand img{width:32px;height:32px;filter:drop-shadow(0 1px 1px #193a7829)}
 aside small{letter-spacing:0;color:#696d77;font-size:12px;font-weight:600;margin:30px 12px 6px}
 aside nav :is(button,a){display:flex;align-items:center;gap:10px;min-height:36px;padding:7px 12px;margin:3px 0;color:#23252b;font-size:14px;border-radius:8px}
 aside nav svg{width:19px;height:19px;fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -19,7 +19,7 @@ aside .release-links,aside .release-links a{color:#666b75}
  :root{--sidebar-width:clamp(230px,18vw,256px)}
  aside{display:flex;flex-direction:column;width:var(--sidebar-width);padding:24px 14px}
  aside .brand{font-size:21px;gap:11px}
- aside .brand svg{width:38px;height:38px}
+ aside .brand img{width:38px;height:38px}
  aside small{font-size:14px;margin:34px 14px 9px}
  aside nav :is(button,a){min-height:46px;font-size:16px;gap:12px;padding:9px 14px;margin:5px 0;border-radius:11px}
  aside nav svg{width:23px;height:23px;flex:none}
@@ -220,7 +220,7 @@ dialog.device-options[open]:has(.qmk-settings){display:flex;flex-direction:colum
 main:has(.panel.empty){background:radial-gradient(ellipse at 50% 30%,#e7efff,transparent 59%);min-height:100vh}
 @media(max-width:600px){
  .brand{font-size:16px;padding:0}
- .brand svg{width:26px;height:26px}
+ .brand img{width:26px;height:26px}
  aside nav :is(button,a){font-size:13px;padding:5px 8px;gap:5px}
  header .header-start,header div{gap:6px}
  #content .panel.empty{min-height:60vh}
@@ -499,7 +499,7 @@ main:has(.panel.empty){
  radial-gradient(ellipse at 34% 30%,#d7dcffba,transparent 48%),linear-gradient(#edf3ff,#f8faff 77%)
 }
 #content .panel.empty{min-height:clamp(490px,85vh,960px)}
-.panel.empty img{width:min(88%,550px);margin-bottom:36px;filter:drop-shadow(0 18px 15px #25397725)}
+.panel.empty img{width:min(96%,860px);margin-bottom:36px;filter:drop-shadow(0 18px 15px #25397725)}
 .welcome-copy h2{color:#152646;font-size:clamp(28px,2.4vw,38px);letter-spacing:-.04em}
 .welcome-copy p{font-size:15px;line-height:1.8;margin-bottom:26px}
 .welcome-actions button{min-height:44px;padding:10px 23px;border-radius:12px;font-size:15px;font-weight:600}
@@ -525,7 +525,7 @@ dialog::backdrop{background:#101c394f;backdrop-filter:blur(3px)}
  aside nav :is(button,a),.welcome-actions button,.fw-tabs button,.fw-download{transition:background-color .16s,color .16s,box-shadow .16s,transform .16s}
  .welcome-actions button:hover,.firmware-library a.fw-download:hover{transform:translateY(-2px)}
 }
-@media(max-height:580px){#content .panel.empty{min-height:0;padding:24px 0}.panel.empty img{max-height:30vh;object-fit:contain;margin-bottom:18px}}
+@media(max-height:580px){#content .panel.empty{min-height:0;padding:24px 0}.panel.empty img{max-height:43vh;object-fit:contain;margin-bottom:18px}}
 .welcome-copy p{text-wrap:pretty}
 @media(min-width:901px){body:has(.panel.empty){margin-block:0}}
 

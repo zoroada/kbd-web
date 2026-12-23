@@ -1,0 +1,113 @@
+aside .brand { gap:8px; white-space:nowrap; padding-inline:4px }
+#theme-toggle {
+  display:grid; place-items:center; flex:none; margin-left:auto;
+  width:32px; height:32px; padding:0; border-radius:10px;
+  color:#dce6ff; background:#ffffff10; border:1px solid #ffffff26; cursor:pointer;
+}
+body > #theme-toggle { float:right; background:#354477 }
+#theme-toggle:hover { background:#4656ad; color:white }
+[data-theme=light] .sun, [data-theme=dark] .moon { display:none }
+@media (max-width:900px) { #theme-toggle { margin-left:6px } }
+
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --canvas:#0c1220; --surface:#151f32; --control:#202e45;
+  --ink:#eef3ff; --secondary:#b0bfd6; --line:#33435d;
+  --accent:#64e3d0; --tint:#173c43; --shadow:0 5px 18px #03071133;
+  background:var(--canvas);
+  body { background:var(--canvas); color:var(--ink) }
+  aside { background:linear-gradient(165deg,#172740,#0b1221 70%); border-color:#273750 }
+  #theme-toggle { color:#ffda83; background:#ffffff10 }
+  #theme-toggle:hover { background:#ffffff24 }
+  main:has(.panel.empty) {
+    background:radial-gradient(ellipse at 68% 22%,#13474788,transparent 48%),
+      radial-gradient(ellipse at 30% 30%,#27356799,transparent 52%),var(--canvas);
+  }
+  .panel.empty img { filter:drop-shadow(0 18px 20px #03071088) }
+  :focus-visible { outline-color:var(--accent) }
+  /* Shared workspaces and dialog surfaces */
+  :is(.panel:not(.empty),dialog,#modal,#modalBody,.vial-selector,.vial-tab-body,
+      .fw-tools,.macro-workspace,.qmk-form,.lighting-form,.help-index,.help-book article,
+      .help-scene section>div,.key-picker-header,.security-dialog-header,.file-menu-dialog) {
+    background:var(--surface)!important; color:var(--ink)!important; border-color:var(--line)!important;
+  }
+  dialog::backdrop { background:#020714aa }
+  :is(h1,h2,h3,h4,#modalTitle,.entry-name,.field label,.advanced-label,.help-book li strong,
+      .macro-action,.qmk-zh,.layer-label,.key-category-title,.layout-choices-title) { color:var(--ink)!important }
+  :is(.muted,.fw-tools output,.entry-empty,.help-source,.help-group,.help-book li,.help-scene,
+      .help-scene>div,.help-scene section span,.qmk-en,.key-category-description,.advanced-check,
+      .layout-choice,.selection-status,.macro-footer,.ec-offset-note) { color:var(--secondary)!important }
+  :is(.layers,.vial-tabs,.macro-tabs,.qmk-tabs,.receiver-info-item,.entry-card,.macro-action,
+      .gesture-editor .field,.advanced-row,.help-book kbd,.help-scene section,.vil-matrix-row,
+      .entry-live,.qmk-settings-body,.encoder-tray,.macro-rows,.key-category,.vil-matrix-row span,.ec-power-note,.layer-tip) {
+    background:var(--control)!important; color:var(--ink)!important; border-color:var(--line)!important;
+  }
+  :is(.field,.qmk-setting-row,.lighting-row,.help-book li,.fw-row,.actions,.macro-footer,hr) { border-color:var(--line)!important }
+  :is(input:not([type=checkbox],[type=radio],[type=range],[type=color]),textarea,select,#any-list) {
+    background-color:#0e1728!important; color:var(--ink)!important; border-color:#40516c!important;
+  }
+  :is(a:not(aside a),.fw-download span,.entry-preview,.tap-hold-demo b,.mapping-options svg) { color:var(--accent)!important }
+  :is(#notice,.key-point,#title.connected-name,.help-book article p,.security-feedback),.help-book li::before {
+    background:var(--tint)!important; color:var(--accent)!important; border-color:#29645e!important;
+  }
+  .help-book article .help-warning { background:#422e1d!important; color:#ffd293!important }
+  :is(main,dialog) :is(button,.fw-download,.file-action):not(.key,.layout-key,.palette-key,.entry-main,.modifier-base,.encoder-key,.ec-adc-key,.lit) {
+    background:#24334c!important; color:var(--ink)!important; border-color:#394c69!important; box-shadow:none!important;
+  }
+  :is(main,dialog) :is(button:enabled,.fw-download,.file-action):not(.key,.layout-key,.palette-key,.entry-main,.modifier-base,.encoder-key,.ec-adc-key,.lit):hover,
+  :is(.entry-card.selected,.qmk-setting-row:hover,.lighting-row:hover,#any-list [aria-selected=true]) {
+    background:#204653!important; color:#a3fff0!important; border-color:var(--accent)!important;
+  }
+  :is(aside nav,main,dialog) button:is(.primary,.active,[aria-pressed=true]):not(.key,.ec-adc-key) {
+    background:linear-gradient(115deg,#75ecce,#55cce1)!important; color:#09232f!important;
+    border-color:transparent!important; box-shadow:none!important;
+  }
+  :is(aside nav,main,dialog) button:is(.primary,.active,[aria-pressed=true]) :is(svg,span) { color:inherit!important; stroke:currentColor }
+  button.primary:enabled:hover { filter:brightness(1.09) }
+  button.danger:not(:disabled) { color:#ffacb8!important }
+  /* Keep live calibration colours and key test feedback independent. */
+  .mapping-panel .boardWrap { background:linear-gradient(#0a1222,#060d19); border-color:#354767 }
+  :is(.mapping-panel .key,.palette-key,.layout-key,.modifier-base,.encoder-key):not(.compound-key,.pressed,.tested,.selected,.iso-enter,.lit) {
+    background:linear-gradient(#314361,#273651)!important; color:#eff5ff!important;
+    border-color:#465c7d!important; box-shadow:0 2px #10192c!important;
+  }
+  .selector-panel [data-tone]:is([data-tone=modifier],[data-tone=function],[data-tone=arrow]) { color:#b8cbff!important }
+  :is(.mapping-panel .key,.palette-key,.layout-key,.modifier-base,.encoder-key):not(.pressed,.tested,.selected,.lit):hover {
+    background:#305564!important; border-color:var(--accent)!important; color:white!important;
+  }
+  .mapping-panel .key.selected:not(.compound-key) {
+    background:#137568!important; color:white!important; border-color:#76f7dc!important; box-shadow:0 2px #0a4944!important;
+  }
+}
+:root[data-theme=dark] .firmware-library :is(.fw-tabs svg,.fw-download svg) { color:inherit }
+:root[data-theme=dark] .fw-download span { color:var(--accent) }
+:root[data-theme=dark] .mapping-panel .key.selected .modifier-base { background:#137568!important; color:white!important }
+
+:root[data-theme=dark] {
+  .card-settings, .quantum-column {
+    background:#111c30;
+    border:1px solid #364963;
+    color:#c8d6eb;
+  }
+  .card-settings strong { color:#f3f7ff }
+  .card-settings b {
+    background:#304560;
+    border-color:#597393;
+    color:#f7fbff;
+    box-shadow:0 1px 0 #080f1e;
+  }
+  .quantum-column .quantum-region h4 { color:#97e8dc!important }
+  .quantum-column .quantum-region .palette-key {
+    min-height:44px;
+    height:auto;
+    font-size:11px;
+    line-height:1.25;
+    font-weight:500;
+    overflow-wrap:anywhere;
+  }
+  .quantum-column .quantum-region .palette-key:enabled:not(:hover,:focus-visible) {
+    background:linear-gradient(#354b69,#2a3c57)!important;
+    border-color:#526d90!important;
+    color:#f7fbff!important;
+  }
+}
