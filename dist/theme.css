@@ -23,6 +23,11 @@ body > #theme-toggle { float:right; background:#354477 }
     background:radial-gradient(ellipse at 68% 22%,#13474788,transparent 48%),
       radial-gradient(ellipse at 30% 30%,#27356799,transparent 52%),var(--canvas);
   }
+  .device-ready #title.connected-name {
+    background:linear-gradient(115deg,#223651,#183641);color:#edf8ff;
+    border-color:#385572;box-shadow:inset 0 1px #ffffff0d,0 3px 8px #050c1926;
+  }
+  .connected-name::before { background:#60ebc7;box-shadow:0 0 0 4px #60ebc720 }
   .panel.empty img { filter:drop-shadow(0 18px 20px #03071088) }
   :focus-visible { outline-color:var(--accent) }
   /* Shared workspaces and dialog surfaces */
@@ -47,7 +52,7 @@ body > #theme-toggle { float:right; background:#354477 }
     background-color:#0e1728!important; color:var(--ink)!important; border-color:#40516c!important;
   }
   :is(a:not(aside a),.fw-download span,.entry-preview,.tap-hold-demo b,.mapping-options svg) { color:var(--accent)!important }
-  :is(#notice,.key-point,#title.connected-name,.help-book article p,.security-feedback),.help-book li::before {
+  :is(#notice,.key-point,.help-book article p,.security-feedback),.help-book li::before {
     background:var(--tint)!important; color:var(--accent)!important; border-color:#29645e!important;
   }
   .help-book article .help-warning { background:#422e1d!important; color:#ffd293!important }
@@ -66,7 +71,11 @@ body > #theme-toggle { float:right; background:#354477 }
   button.primary:enabled:hover { filter:brightness(1.09) }
   button.danger:not(:disabled) { color:#ffacb8!important }
   /* Keep live calibration colours and key test feedback independent. */
-  .mapping-panel .boardWrap { background:linear-gradient(#0a1222,#060d19); border-color:#354767 }
+  .mapping-panel .boardWrap {
+    background:linear-gradient(135deg,#548fc84d,#31bbae38);
+    border-color:#79cfe280;
+    box-shadow:inset 0 1px 2px #b4edff33,0 3px 0 #10203380,0 6px 12px #060b182e;
+  }
   :is(.mapping-panel .key,.palette-key,.layout-key,.modifier-base,.encoder-key):not(.compound-key,.pressed,.tested,.selected,.iso-enter,.lit) {
     background:linear-gradient(#314361,#273651)!important; color:#eff5ff!important;
     border-color:#465c7d!important; box-shadow:0 2px #10192c!important;
@@ -111,3 +120,31 @@ body > #theme-toggle { float:right; background:#354477 }
     color:#f7fbff!important;
   }
 }
+
+:root[data-theme=light] aside {
+  --line:#cbdfe9;
+  --secondary:#506b81;
+  background:linear-gradient(165deg,#e0f4fa,#f6faff 46%,#e6f4f6);
+  color:#18364b;
+  border-color:var(--line);
+  scrollbar-color:#a4c7d1 transparent;
+}
+[data-theme=light] aside .brand { color:#12344b }
+[data-theme=light] aside nav :is(button,a) { color:#304d65 }
+[data-theme=light] aside nav svg { stroke:#28788a }
+[data-theme=light] aside nav :is(button,a):hover { background:#d4edf4; color:#075869 }
+[data-theme=light] aside nav button.active {
+  background:linear-gradient(110deg,#066d90,#08766f);
+  color:white;
+  box-shadow:inset 0 1px #ffffff30,0 4px 10px #09697b26;
+}
+[data-theme=light] aside nav button.active svg { stroke:currentColor }
+[data-theme=light] aside :is(#theme-toggle,.author-contact button) {
+  color:#225574; background:#ffffffbd; border-color:#bed9e4;
+}
+[data-theme=light] aside #show-wechat { color:#086b5a }
+[data-theme=light] aside :is(#theme-toggle,.author-contact button):hover { background:#d4edf4 }
+[data-theme=light] aside .release-links a:hover { color:#006678 }
+[data-theme=light] aside :focus-visible { outline-color:#08768f }
+[data-theme=dark] aside nav svg { stroke:#84cbd4 }
+[data-theme=dark] aside nav :is(button,a):hover { background:#214152; color:#d9fff9 }
