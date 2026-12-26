@@ -670,3 +670,39 @@ main>header>#notice{
 .entry-card>.entry-edit:is(:hover,:focus-visible){
  background:var(--accent);color:white;box-shadow:0 2px 5px #3344ab33
 }
+
+dialog.device-options:has(.device-profiles){
+ --inset:clamp(12px,3vw,22px);
+ width:min(94vw,580px);padding:var(--inset);border-radius:18px;
+}
+.device-options:has(.device-profiles) .security-dialog-header{top:calc(-1 * var(--inset));padding-top:0}
+.device-profiles{font-size:14px;font-variant-numeric:tabular-nums}
+.profile-grid,.profile-radio{display:grid;gap:10px 14px;align-items:center}
+.profile-grid{grid-template-columns:auto minmax(0,1fr) minmax(92px,24%)}
+.profile-grid strong,.profile-receiver label{font-size:13px;font-weight:550;color:var(--secondary)}
+.profile-grid label,.profile-radio h3{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:600;margin:0}
+.device-profiles svg{width:17px;height:17px;fill:none;stroke:var(--accent);stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
+.device-profiles :is(input,select){
+ width:100%;min-width:0;box-sizing:border-box;height:36px;padding:0 9px;font:inherit;
+ border-radius:9px;border:1px solid var(--line);box-shadow:0 1px 2px #19294a0a;
+}
+.device-profiles :is(input,select):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.device-profiles .muted{font-size:12px;line-height:1.6;margin:9px 0 16px;color:var(--secondary)}
+.profile-radio{grid-template-columns:repeat(3,minmax(0,1fr));background:#13839c0d;border:1px solid var(--line);padding:14px;border-radius:12px}
+.profile-radio h3{grid-column:1/-1}
+.profile-receiver label{display:block;margin-bottom:6px}
+.device-profiles .boot-actions{margin-top:18px;align-items:center}
+.device-profiles .boot-actions button{min-height:36px;padding-inline:16px;border-radius:9px}
+.device-profiles .boot-actions button.primary{background:linear-gradient(115deg,#076b91,#087567);color:white;border-color:transparent}
+@media(max-width:480px){
+ .profile-grid,.profile-radio{column-gap:6px}
+ .profile-grid svg{display:none}
+ .profile-radio{padding:9px}
+ .device-profiles :is(input,select){padding-inline:4px;font-size:13px}
+}
+
+.device-options .layout-encoder{cursor:default;pointer-events:none}
+.device-options .layout-encoder .encoder-direction{font-size:8px}
+.device-options .layout-encoder.tested{background:#dcf5e7;color:#165839;border-color:#73b794}
+:root[data-theme=dark] .device-options .layout-encoder.tested{background:#145849!important;color:#bcffe8!important}
+:root .device-options .layout-encoder.tested.pressed{background:#2563eb!important;color:white!important;border-color:#80baff}

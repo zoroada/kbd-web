@@ -15,7 +15,8 @@ export class Transport {
    if(a.length!==32||!this.pending)return;
    const p=this.pending;
    // VIA responses echo the command; buffer replies also echo offset and length.
-   if([0x14,0x15,0x18].includes(p.bytes[0])&&a[0]===255){this.pending=null;p.resolve(a);return}
+   if([0x14,0x15,0x18,0x19].includes(p.bytes[0])&&a[0]===255){this.pending=null;p.resolve(a);return}
+   if(p.bytes[0]===0x19&&a[1]!==p.bytes[1])return;
    if([0x14,0x15].includes(p.bytes[0])&&(a[1]!==p.bytes[1]||a[2]!==p.bytes[2]||(p.bytes[2]===4&&[3,4,5].some(i=>a[i]!==p.bytes[i]))||([6,7].includes(p.bytes[2])&&[3,4].some(i=>a[i]!==p.bytes[i]))))return;
    if(p.bytes[0]!==254&&(a[0]!==p.bytes[0]||([14,18].includes(a[0])&&[1,2,3].some(i=>a[i]!==p.bytes[i]))))return;
    this.pending=null;p.resolve(a);
@@ -55,7 +56,7 @@ export class Transport {
    if(this.dead)throw Error('USB 设备已断开，请重新连接');
    try{const a=await this.attempt(packet,bytes);if(i)await this.drain();return a}
    catch(e){if(!e.timeout){if(this.device.opened===false)this.dead=true;throw e}
-    if(i+1===count){this.recover=true;throw Error(`命令 0x${bytes[0].toString(16)} 响应超时（已发送 ${count} 次），设备未被标记为断开；请重试操作`)}
+    if(i+1===count){this.recover=true;throw Object.assign(Error(`命令 0x${bytes[0].toString(16)} 响应超时（已发送 ${count} 次），设备未被标记为断开；请重试操作`),{timeout:true})}
     this.onRetry({command:bytes[0],attempt:i+1,total:count-1});await this.drain();
    }
   }
