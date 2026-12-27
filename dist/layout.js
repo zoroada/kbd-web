@@ -39,7 +39,7 @@ export function normalizeLayoutJSON(input){
   for(const source of raw){if(!Array.isArray(source)){rows.push(source);continue}let col=0;const row=source.map(item=>{if(typeof item!=='string')return item;const coord=`${visualRow},${col++}`;labels[coord]=item;return coord});maxCols=Math.max(maxCols,col);rows.push(row);visualRow++}
   return validateLayoutDefinition({name:input.name||'KLE JSON 布局',matrix:{rows:visualRow,cols:maxCols},layouts:{keymap:rows},previewLabels:labels});
  }
- throw Error('不支持此 JSON 结构。请选择 Vial/VIA 键盘定义、KLE 布局 JSON 或 QMK info.json；键位备份请使用“安全与配置”中的恢复配置。');
+ throw Error('不支持此 JSON 结构。请选择 Vial/VIA 键盘定义、KLE 布局 JSON 或 QMK info.json；键位备份请使用“文件备份”中的恢复配置。');
 }
 export function parseLayoutFile(text){let input;try{input=JSON.parse(text.replace(/^\uFEFF/,''))}catch(e){throw Error('JSON 语法错误：'+e.message)}return normalizeLayoutJSON(input)}
 

@@ -22,7 +22,7 @@ const mountSettings=async(host,...args)=>{
  if(host.isConnected)return view.mountSettings(host,...args);
 };
 import {installDeviceCache} from './device-cache.js?v=override-repeat-2';
-import {parseLayout,keyShape,keyRectangles,layoutBounds,parseLayoutFile,layoutChoices,changeLayoutChoice,visibleLayout} from './layout.js?v=compound-keys-2';
+import {parseLayout,keyShape,keyRectangles,layoutBounds,parseLayoutFile,layoutChoices,changeLayoutChoice,visibleLayout} from './layout.js?v=compound-keys-4';
 import {mountPalette,keyTone} from './palette.js?v=map1';
 // SPDX-License-Identifier: GPL-2.0-or-later
 import {createLabeler,encoderDirection} from './key-labels.js';
@@ -31,7 +31,7 @@ const $=s=>document.querySelector(s), el=(tag,cls,text)=>{const e=document.creat
 let userKeys=[],bootDevice=null;
 let receiver=null,receiverInfo=null;
 let kb=null,previewDefinition=null,previewOptions=0,page=0,layer=0,selected=null,keydefs=[],codes={},macros=[],matrixTimer=null,matrixStart=null,testedKeys=new Set(),busy=false,settingsSchema,officialLabels={},encoderValues=new Map(),label=()=>'';
-const pages=[['⌘','键盘'],['↻','旋钮'],['≋','宏'],['☼','灯光'],['♧','Tap Dance'],['⌗','组合键'],['⇄','按键覆盖'],['↪','替代重复键'],['⚙','QMK 设置'],['▦','布局与测试'],['◇','安全与配置'],['◉','静电容校准'],['⌁','接收器'],['◷','睡眠时间'],['↓','固件下载'],['','改键与功能设置'],['','键盘使用说明']];
+const pages=[['⌘','键盘'],['↻','旋钮'],['≋','宏'],['☼','灯光'],['♧','Tap Dance'],['⌗','组合键'],['⇄','按键覆盖'],['↪','替代重复键'],['⚙','QMK 设置'],['▦','矩阵测试'],['◇','文件备份'],['◉','静电容校准'],['⌁','接收器'],['◷','睡眠时间'],['↓','固件下载'],['','改键与功能设置'],['','键盘使用说明']];
 function notice(s){$('#notice').textContent=s;const local=$('#security-notice');if(local)local.textContent=s}
 async function run(fn){if(busy)return;busy=true;document.body.setAttribute('aria-busy','true');try{await fn()}catch(e){notice('操作失败：'+e.message);console.error(e)}finally{busy=false;document.body.removeAttribute('aria-busy')}}
 function button(text,fn,cls=''){const b=el('button',cls,text);b.onclick=()=>run(fn);return b}let currentPaletteTab='Basic';let editorHost=null;function panel(title){const p=el('div','panel');if(title)p.append(el('h3','',title));(editorHost||$('#content')).append(p);return p}function field(parent,title,value,max=65535){const d=el('div','field'),i=el('input');i.type='number';i.min=0;i.max=max;i.value=value;d.append(el('label','',title),i);parent.append(d);return i}function select(parent,items,value){const s=el('select');items.forEach(([v,t])=>{const o=el('option','',t);o.value=v;s.append(o)});s.value=value;parent.append(s);return s}const hex=n=>'0x'+n.toString(16).padStart(4,'0');function parse(s){s=String(s).trim();if(s in codes)return codes[s];return integer(s)}
@@ -74,7 +74,7 @@ async function render(){currentPalette?.dispose();currentPalette=null;document.q
  $('#subtitle').textContent=manual?'连接、切换设备与日常维护':'按键映射、键层与进阶设置';
  const host=panel();
  host.classList.add('help-book');
- const {showHelp}=await import('./help.js?v=4');
+ const {showHelp}=await import('./help.js?v=6');
  if(host.isConnected)showHelp(host,manual);
  return;
 }if(page===14){
@@ -196,7 +196,7 @@ async function openSecurity(caption='文件'){
 async function rebootToBootloader(){
  const device=kb;if(!device)throw Error('请先连接键盘');stopMatrix();
  if((await device.vial(5))[0]!==1){
-  await device.vial(6);notice('进入 Boot 模式前需解锁，请按住安全页面显示的物理解锁按键。');
+  await device.vial(6);notice('进入 Boot 模式前需解锁，请按住「文件备份」显示的物理解锁按键。');
   let unlocked=false;
   for(let i=0;i<150;i++){
    if(kb!==device)throw Error('设备已断开');
@@ -527,14 +527,14 @@ async function keymap(){
   kb.optionChecks.get(id).then(supported=>{trigger.hidden=!supported});
   options.append(trigger);
  }
- const profiles=button('设备配置',()=>openDeviceOptions('设备配置',mountProfiles));
+ const profiles=button('设备名称定义',()=>openDeviceOptions('设备名称定义',mountProfiles));
  profiles.setAttribute('aria-haspopup','dialog');
  addIcon(profiles,'profiles');
  profiles.hidden=true;
  if(!kb.optionChecks.has('profiles'))kb.optionChecks.set('profiles',supportsProfiles(kb));
  kb.optionChecks.get('profiles').then(supported=>{profiles.hidden=!supported});
  options.append(profiles);
- const safety=button('设备安全',()=>openSecurity('设备安全'));
+ const safety=button('文件备份',()=>openSecurity('文件备份'));
  const boot=button('进入 Boot 模式',()=>openDeviceOptions('进入 Boot 模式',(host,device)=>{
   host.append(el('p','','键盘将断开连接并进入固件刷写模式。若设备已锁定，还需按住物理解锁按键。'));
   const dialog=host.closest('dialog'),cancel=el('button','','取消');
@@ -708,7 +708,7 @@ async function macroUI(initialIndex=0){
  const enter=button('轻点 Enter',()=>{actions.push({type:'tap',value:hex(codes.KC_ENTER??40)});draw()});
  const revert=button('重置',()=>{actions=[];draw()});
  const save=button('保存',async()=>{
-  if((await kb.vial(5))[0]!==1)throw Error('请先在安全页面完成物理解锁');
+  if((await kb.vial(5))[0]!==1)throw Error('请先在「文件备份」完成物理解锁');
   drafts.set(index,actions);const next=macros.map((m,i)=>drafts.has(i)?encodeMacro(drafts.get(i)):[...m]);
   await kb.saveMacros(next);macros=next;drafts.clear();notice('宏已保存');if($('#modal').open)$('#modal').close();
  },'primary');footer.append(editText,memory,add,enter,revert,save);
@@ -859,7 +859,7 @@ async function layoutUI(q,device,{notice,run}){
   }
   keys.forEach(b=>b.classList.remove('pressed'))};
  const start=matrixStart=async()=>{
-  if((await device.vial(5))[0]!==1)throw Error('请先到安全页面解锁设备');
+  if((await device.vial(5))[0]!==1)throw Error('请先到「文件备份」解锁设备');
   if(!dialog.open||kb!==device)return;
   stopMatrix();
   if(2+device.rows*Math.ceil(device.cols/8)>32)throw Error('矩阵超过单包容量');
