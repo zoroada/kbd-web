@@ -546,6 +546,62 @@ async function hasOption(device,id){
  }catch(e){console.debug(pages[id][1]+'检测失败 '+e.message)}
  return false;
 }
+const expandedLayouts=new WeakMap();
+function layoutPanel(host,controls,exportImage,device){
+ const tools=el('div','mapping-options layout-tools'),panel=el('div','layout-grid');
+ drawLayoutChoices(panel);
+ const row=panel.firstElementChild,count=row.querySelectorAll('.layout-choice').length;
+ const toggle=el('button','layout-toggle','物理布局');
+ toggle.append(el('span','layout-count',String(count||'默认')));
+ panel.id='physical-options';
+ toggle.setAttribute('aria-controls',panel.id);
+ panel.popover='auto';
+ panel.setAttribute('aria-label','物理布局');
+ toggle.popoverTargetElement=panel;
+ function position(){
+  const rect=toggle.getBoundingClientRect(),w=document.documentElement.clientWidth;
+  const edge=controls.getBoundingClientRect().bottom;
+  const below=innerHeight-edge-22,above=rect.top-22;
+  const flip=below<230&&above>below;
+  panel.style.right=Math.max(12,Math.min(w-rect.right,w-panel.offsetWidth-12))+'px';
+  panel.style.top=flip?'auto':edge+10+'px';
+  panel.style.bottom=flip?innerHeight-rect.top+10+'px':'auto';
+  panel.style.maxHeight=Math.max(100,flip?above:below)+'px';
+ }
+ const cleanup=()=>{
+  window.removeEventListener('resize',position);
+  window.removeEventListener('scroll',position,true);
+  removal.disconnect();
+ };
+ const removal=new MutationObserver(()=>{if(!panel.isConnected)cleanup()});
+ panel.addEventListener('beforetoggle',event=>{
+  const open=event.newState==='open';
+  toggle.setAttribute('aria-expanded',String(open));
+  if(open){
+   expandedLayouts.set(device,expandedLayouts.get(device)??0);
+   removal.observe(document.body,{childList:true,subtree:true});
+   window.addEventListener('resize',position);
+   window.addEventListener('scroll',position,true);
+   requestAnimationFrame(()=>{if(panel.matches(':popover-open')){position();row.scrollTop=expandedLayouts.get(device)??0}});
+  }else{
+   cleanup();
+   queueMicrotask(()=>{if(panel.isConnected&&!panel.matches(':popover-open'))expandedLayouts.delete(device)});
+  }
+ });
+ row.onscroll=()=>{if(panel.matches(':popover-open'))expandedLayouts.set(device,row.scrollTop)};
+ const close=el('button','layout-dismiss','×');
+ close.setAttribute('aria-label','关闭物理布局');
+ close.onclick=()=>panel.hidePopover();
+ const heading=el('div','layout-heading');
+ heading.append(el('strong','','物理布局'),el('span','muted',count?'更改后自动写入键盘':'当前使用默认布局'),layoutPickerLabel(),close);
+ row.querySelector('.layout-choices-title').remove();
+ if(!count)row.remove();
+ panel.prepend(heading);
+ tools.append(exportImage,toggle);controls.append(tools);host.append(controls,panel);
+ if(expandedLayouts.has(device))queueMicrotask(()=>{
+  if(panel.isConnected)panel.showPopover();
+ });
+}
 async function keymap(){
  const p=panel();p.classList.add('mapping-panel');const controls=el('div','mapping-controls');const group=el('div','layer-group');layerBar(group,changeLayer);
  const point=el('span','key-point',pointLabel(selected));point.id='selection';point.setAttribute('role','status');
@@ -595,11 +651,8 @@ async function keymap(){
  });
  addIcon(exportImage,14);
  options.append(safety,boot);
- controls.append(options);drawLayoutChoices(controls);
- const exportActions=el('div','mapping-options');
- exportActions.append(exportImage);
- controls.querySelector('.layout-choices').prepend(exportActions);
- p.append(controls);
+ controls.append(options);
+ layoutPanel(p,controls,exportImage,kb);
  const device=kb,keys=drawBoard(p);
  const edit=panel();edit.classList.add('selector-panel');
  await selector(edit,currentPaletteTab);

@@ -881,3 +881,30 @@ dialog.ec-key-test-dialog{--pk-bg:#f2f5fb;--pk-line:#dce4f1;--pk-blue:#3754d4;--
 .peak-edit output{color:var(--pk-blue);font-size:17px;min-width:44px;text-align:center}
 .ec-key-test-dialog>p:empty{display:none}
 @media(max-width:630px){dialog.ec-key-test-dialog{padding:16px}.peak-metrics{grid-template-columns:1fr 1fr}.peak-controls>div{margin-left:0}.peak-head h3{font-size:16px}.peak-head{gap:6px}}
+
+/* Keep variable-length layout settings outside the keymap toolbar. */
+.mapping-panel .mapping-controls:has(.layout-tools){display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 16px}
+.mapping-controls:has(.layout-tools)>.mapping-options:not(.layout-tools){flex:1 1 auto;flex-wrap:wrap;min-width:0}
+.mapping-panel .mapping-controls>.layout-tools{display:flex;width:auto;align-items:center;gap:8px;flex-wrap:wrap}
+.layout-tools .layout-toggle{display:inline-flex;align-items:center;gap:7px}
+.layout-toggle:after{content:'';width:6px;height:6px;border-right:1.6px solid;border-bottom:1.6px solid;transform:translateY(-2px) rotate(45deg)}
+.layout-toggle[aria-expanded=true]:after{transform:translateY(2px) rotate(225deg)}
+.layout-count{padding:1px 6px;background:#5262eb1a;color:var(--accent);border-radius:6px;font-size:12px;font-weight:600}
+.layout-toggle[aria-expanded=true]{border-color:var(--accent);color:var(--accent)}
+.layout-grid{margin:0 0 14px;border:1px solid #8295bf48;background:#809aca0c;padding:14px 16px;border-radius:14px}
+.layout-grid[hidden]{display:none}
+.layout-heading{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;font-size:14px}
+.layout-heading .muted{font-size:12px}
+.layout-heading .native-picker{margin-left:auto;padding:6px 12px;font-size:12px}
+.layout-grid .layout-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));align-items:stretch;margin:12px 0 0;gap:12px 16px;max-height:30vh;overflow:auto;padding:3px}
+.layout-grid .layout-choice{display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:6px;min-width:0;font-weight:500;font-size:13px;overflow-wrap:anywhere;white-space:normal}
+body .layout-grid .layout-choice select:not([multiple]){width:100%;max-width:none;min-width:0;height:35px;text-overflow:ellipsis}
+.layout-grid .layout-choice:has(input){flex-direction:row;align-items:center;align-self:end;border:1px solid #8295bf48;border-radius:9px;min-height:35px;padding:5px 10px}
+.layout-grid input[type=checkbox]{accent-color:var(--accent);width:17px;height:17px}
+@media(max-width:1450px){.mapping-controls:has(.layout-tools)>.mapping-options:not(.layout-tools){order:3;flex-basis:100%}}
+.layout-grid[popover]{position:fixed;inset:auto 12px auto auto;box-sizing:border-box;margin:0;width:min(510px,calc(100vw - 24px));background:#fff;color:inherit;box-shadow:0 14px 40px #182d5624,0 2px 6px #182d5610;overflow:auto;padding:16px}
+[data-theme=dark] .layout-grid[popover]{background:#202a3c;color:#edf2ff}
+.layout-grid[popover] .layout-heading{gap:8px}
+.layout-grid[popover] .layout-dismiss{font-size:20px;line-height:1;padding:4px 8px;background:transparent;box-shadow:none;border:0;color:inherit}
+.layout-grid[popover] .layout-choices{max-height:min(45vh,310px);border-top:1px solid #8295bf38;padding-top:14px}
+@media(max-width:490px){.layout-grid[popover] .layout-heading .muted{display:none}}
