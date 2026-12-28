@@ -1,16 +1,16 @@
-import bundled from './firmware-list.js?v=2';
+import bundled from './firmware-list.js?v=3';
 
 const base = 'https://github.com/zoroada/keyboard_firmware/releases';
 const normalize = value => value.toLowerCase().replace(/[\s._-]+/g, '');
 
 const types = {receiver:'接收器', ec:'静电容', mx:'机械'};
+const modelName = file => file.replace(/(-v[\d.]+-\d+)?\.uf2$/i, '');
 export function firmwareType(name) {
   if (/receiver|接收器/i.test(name)) return 'receiver';
-  return /ec/i.test(name) ? 'ec' : 'mx';
+  return /(?:ec$|_ec|ec_)/i.test(modelName(name)) ? 'ec' : 'mx';
 }
 
 const cacheKey = 'zoroada-firmware-v1';
-let pending;
 
 export function latestFiles(items, fallback = bundled) {
   const chosen = new Map();
@@ -39,31 +39,8 @@ export function latestFiles(items, fallback = bundled) {
   return result;
 }
 
-async function refresh(fallback) {
-  try {
-    return {files:await liveFiles(fallback)};
-  } catch (error) {
-    try {
-      const response = await fetch(new URL('./firmware-index.json',import.meta.url), {
-        cache:'no-store', signal:AbortSignal.timeout(5000)
-      });
-      if (!response.ok) throw error;
-      const {time,files} = await response.json();
-      if (!Number.isFinite(time)) throw error;
-      const releases = Object.entries(files).map(([tag_name,names])=>({
-        tag_name,assets:names.map(name=>({name,state:'uploaded',size:1}))
-      }));
-      const merged = latestFiles(releases,fallback);
-      try { localStorage.setItem(cacheKey,JSON.stringify({time,files:merged,backup:true})); } catch {}
-      return {files:merged,backup:time};
-    } catch {
-      throw error;
-    }
-  }
-}
-
-async function liveFiles(fallback) {
-  const response = await fetch('https://api.github.com/repos/zoroada/keyboard_firmware/releases?per_page=100', {
+async function liveFiles() {
+  const response = await fetch('https://api.github.com/repos/zoroada/keyboard_firmware/releases?per_page=100&_=' + Date.now(), {
     signal: AbortSignal.timeout(8000), cache:'no-store'
   });
   if (response.status === 429 || (response.status === 403 && response.headers.get('x-ratelimit-remaining') === '0')) {
@@ -72,7 +49,7 @@ async function liveFiles(fallback) {
     throw Object.assign(new Error('GitHub 请求次数已达上限'), {retry});
   }
   if (!response.ok) throw Error('GitHub ' + response.status);
-  const files = latestFiles(await response.json(), fallback);
+  const files = latestFiles(await response.json(), {});
   try { localStorage.setItem(cacheKey, JSON.stringify({time:Date.now(),files})); } catch {}
   return files;
 }
@@ -80,7 +57,10 @@ async function liveFiles(fallback) {
 export function showFirmware(host) {
   let cached;
   try { cached = JSON.parse(localStorage.getItem(cacheKey)); } catch {}
-  let current = cached?.files || bundled;
+  // Keep newer device releases even if the browser still has an older snapshot.
+  let current = latestFiles(Object.entries(bundled).map(([tag_name,names])=>({
+    tag_name,assets:names.map(name=>({name,state:'uploaded',size:1}))
+  })),cached?.files || {});
   const bar = document.createElement('div');
   bar.className = 'fw-refresh';
   bar.innerHTML = '<span role="status"></span><button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg>刷新固件</button>';
@@ -95,15 +75,12 @@ export function showFirmware(host) {
     button.disabled = true;
     status.textContent = '正在检查 GitHub 最新固件…';
     try {
-      pending ??= refresh(current).finally(() => { pending = null; });
-      const {files,backup} = await pending;
+      const files = await liveFiles();
       if (!host.contains(bar)) return;
       const changed = JSON.stringify(current) !== JSON.stringify(files);
       if (changed) renderFiles(list,files);
       current = files;
-      status.textContent = backup
-        ? '备用清单 · 更新于 ' + new Date(backup).toLocaleString('zh-CN')
-        : changed ? '固件清单已更新' : '已是最新版本';
+      status.textContent = changed ? '固件清单已更新' : '已是最新版本';
     } catch (error) {
       status.textContent = error.retry ? 'GitHub 请求次数已达上限，已保留清单，请' + error.retry : '刷新失败，已保留原有清单，请稍后重试。';
     } finally {
@@ -111,11 +88,7 @@ export function showFirmware(host) {
     }
   }
   button.onclick = check;
-  if (!cached?.backup && Date.now() - cached?.time < 24 * 60 * 60 * 1000) {
-    status.textContent = '上次检查 ' + new Date(cached.time).toLocaleString('zh-CN');
-  } else {
-    check();
-  }
+  status.textContent = '点击「刷新固件」获取 GitHub 最新版本';
 }
 
 function renderFiles(host, releases) {
@@ -166,7 +139,7 @@ function renderFiles(host, releases) {
     grid.className='fw-grid';
     section.append(grid);
     const rows = files.map(file => {
-      const name = /^Zoro-kbd-2\.4G-Receiver-/i.test(file) ? 'Zoro 2.4G 接收器' : file.replace(/(-v[\d.]+-\d+)?\.uf2$/i, '');
+      const name = /^Zoro-kbd-2\.4G-Receiver-/i.test(file) ? 'Zoro 2.4G 接收器' : modelName(file);
       const type = firmwareType(name);
       const row = document.createElement('a');
       row.className = 'fw-download';

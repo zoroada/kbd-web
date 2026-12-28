@@ -83,7 +83,7 @@ async function render(){currentPalette?.dispose();currentPalette=null;document.q
  $('#subtitle').textContent='下载前请核对型号、硬件版本和轴体类型。';
  const host=panel();
  host.classList.add('firmware-library');
- const {showFirmware}=await import('./firmware.js?v=9');
+ const {showFirmware}=await import('./firmware.js?v=12');
  if(host.isConnected)showFirmware(host);
  return;
 }if(page===12){receiverPage();return}if(!kb&&previewDefinition){renderLayoutPreview();return}if(!kb){$('#title').textContent='连接键盘或加载布局 JSON';$('#subtitle').textContent='通过 USB 连接设备，或打开本地 JSON 预览布局。';document.body.classList.remove('device-ready');const p=panel();p.classList.add('empty');welcome(p);return}document.body.classList.add('device-ready');$('#title').textContent=kb.t.device?.productName||kb.definition.name||'你的键盘工作台';if(page===0)await keymap();else if(page===1)await encoders();else if(page===2)await entryOverview('Macro');else if(page===4||page===5)await entryOverview(page===4?'Tap Dance':'Combo');else if(page>=6&&page<=7)await dynamicUI(page-4);else await security()}
