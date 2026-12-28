@@ -901,7 +901,13 @@ dialog.ec-key-test-dialog{--pk-bg:#f2f5fb;--pk-line:#dce4f1;--pk-blue:#3754d4;--
 body .layout-grid .layout-choice select:not([multiple]){width:100%;max-width:none;min-width:0;height:35px;text-overflow:ellipsis}
 .layout-grid .layout-choice:has(input){flex-direction:row;align-items:center;align-self:end;border:1px solid #8295bf48;border-radius:9px;min-height:35px;padding:5px 10px}
 .layout-grid input[type=checkbox]{accent-color:var(--accent);width:17px;height:17px}
-@media(max-width:1450px){.mapping-controls:has(.layout-tools)>.mapping-options:not(.layout-tools){order:3;flex-basis:100%}}
+/* Equal side tracks keep the action group on the full toolbar centerline. */
+.mapping-controls:has(.layout-tools)>.mapping-options:not(.layout-tools){order:3;flex-basis:100%;justify-content:center}
+@media(min-width:1850px){
+ .mapping-panel .mapping-controls:has(.layout-tools){display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+ .mapping-controls:has(.layout-tools)>.mapping-options:not(.layout-tools){order:0;grid-column:2;grid-row:1}
+ .mapping-controls>.layout-tools{justify-self:end;max-width:100%}
+}
 .layout-grid[popover]{position:fixed;inset:auto 12px auto auto;box-sizing:border-box;margin:0;width:min(510px,calc(100vw - 24px));background:#fff;color:inherit;box-shadow:0 14px 40px #182d5624,0 2px 6px #182d5610;overflow:auto;padding:16px}
 [data-theme=dark] .layout-grid[popover]{background:#202a3c;color:#edf2ff}
 .layout-grid[popover] .layout-heading{gap:8px}
@@ -910,3 +916,10 @@ body .layout-grid .layout-choice select:not([multiple]){width:100%;max-width:non
 @media(max-width:490px){.layout-grid[popover] .layout-heading .muted{display:none}}
 .ec-console .ec-waiting::before{content:"";display:inline-block;width:14px;height:14px;margin-right:9px;vertical-align:-3px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:ec-wait .8s linear infinite}
 @keyframes ec-wait{to{transform:rotate(360deg)}}
+
+/* Reserve the same toolbar space for empty, matrix and encoder selections. */
+.mapping-controls .layer-group .key-point{
+ display:inline-flex;align-items:center;justify-content:center;
+ box-sizing:border-box;flex:none;width:13em;height:2.7em;
+}
+.mapping-controls .layer-group .key-point:empty{visibility:hidden}
