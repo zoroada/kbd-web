@@ -4,7 +4,7 @@ import {bindLayerTip} from './layer-tip.js?v=5';
 import {readSleepTime,writeSleepTime} from './sleep-time.js';
 import {ReceiverProtocol,ReceiverTransport} from './receiver.js?v=receiver-boot-7';
 const mountEcCalibration=async(host,...args)=>{
- const view=await import('./ec-calibration.js?v=ui5');
+ const view=await import('./ec-calibration.js?v=ui6');
  if(host.isConnected)return view.mountEcCalibration(host,...args);
 };
 import {checkVilCompatibility,parseVil,stringifyVil,vilToSnapshot,snapshotToVil} from './vil-file.js?v=73';
@@ -26,7 +26,7 @@ import {parseLayout,keyShape,keyRectangles,layoutBounds,parseLayoutFile,layoutCh
 import {mountPalette,keyTone} from './palette.js?v=map3';
 // SPDX-License-Identifier: GPL-2.0-or-later
 import {createLabeler,encoderDirection} from './key-labels.js';
-import {Transport,Keyboard,integer,u16,read16} from './protocol.js?v=perf4';
+import {Transport,Keyboard,integer,u16,read16} from './protocol.js?v=perf5';
 const $=s=>document.querySelector(s), el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
 let userKeys=[],bootDevice=null;
 let receiver=null,receiverInfo=null;

@@ -908,3 +908,5 @@ body .layout-grid .layout-choice select:not([multiple]){width:100%;max-width:non
 .layout-grid[popover] .layout-dismiss{font-size:20px;line-height:1;padding:4px 8px;background:transparent;box-shadow:none;border:0;color:inherit}
 .layout-grid[popover] .layout-choices{max-height:min(45vh,310px);border-top:1px solid #8295bf38;padding-top:14px}
 @media(max-width:490px){.layout-grid[popover] .layout-heading .muted{display:none}}
+.ec-console .ec-waiting::before{content:"";display:inline-block;width:14px;height:14px;margin-right:9px;vertical-align:-3px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:ec-wait .8s linear infinite}
+@keyframes ec-wait{to{transform:rotate(360deg)}}

@@ -4,17 +4,20 @@ export class EcProtocol {
  constructor(device){this.device=device}
  async request(get,id,payload=[]){
   const bytes=[get?0x15:0x14,0,id,...payload];
-  const a=await this.device.t.send(bytes,{retry:get});
+  const options={retry:get};
+  if(!get&&id===5)options.timeout=30000;
+  if(get&&[2,3,4].includes(id))options.timeout=10000;
+  const a=await this.device.t.send(bytes,options);
   if(a[0]!==bytes[0]||a[1]!==0||a[2]!==id)throw Error('固件不支持此静电容指令或参数无效');
   return a;
  }
  async offset(id,value){
   if(value!==undefined){if(!Number.isInteger(value)||value<50||value>1024)throw Error('偏移范围为 50–1024');await this.request(false,id,[value&255,value>>8])}
-  const a=await this.request(true,id);return a[3]+a[4]*256;
+  const a=await this.request(true,id);if(a.length<5)throw Error('偏移数据不完整');return a[3]+a[4]*256;
  }
  async baselines(){
   const {rows,cols}=this.device,total=rows*cols*2,raw=new Uint8Array(total);
-  for(let offset=0;offset<total;offset+=26){const size=Math.min(26,total-offset),a=await this.request(true,4,[offset&255,offset>>8,size]);if(a[3]!== (offset&255)||a[4]!== (offset>>8)||a[5]!==size)throw Error('ADC 分包响应不匹配');raw.set(a.slice(6,6+size),offset)}
+  for(let offset=0;offset<total;offset+=26){const size=Math.min(26,total-offset),a=await this.request(true,4,[offset&255,offset>>8,size]);if(a.length<6+size||a[3]!== (offset&255)||a[4]!== (offset>>8)||a[5]!==size)throw Error('ADC 分包响应不匹配');raw.set(a.slice(6,6+size),offset)}
   const view=new DataView(raw.buffer);return Array.from({length:rows},(_,r)=>Array.from({length:cols},(_,c)=>view.getInt16((r*cols+c)*2,true)));
  }
  async key(row,col,value){

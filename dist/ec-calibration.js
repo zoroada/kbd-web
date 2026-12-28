@@ -1,5 +1,5 @@
 import {openPeakTest} from './ec-peak.js?v=peak-ui-11';
-import {EcProtocol,normalizeAdc} from './ec-protocol.js?v=live-id6-6';
+import {EcProtocol,normalizeAdc} from './ec-protocol.js?v=live-id6-7';
 import {parseLayout,visibleLayout,layoutBounds,keyShape} from './layout.js?v=compound-keys-2';
 export function parseAdcJson(text,rows,cols) {
  let data;try{data=JSON.parse(text)}catch{throw Error('JSON 格式无效，请按示例填写，例如 {"0,0":100}')}
@@ -25,8 +25,25 @@ async function mountAdcBoard(parent,device,make,notice,run) {
  const intro=make('div');
  intro.append(make('h3','基准校准'),make('small','松开所有按键，校准完成后再保存。','muted'));
  toolbar.append(intro,calibrate);section.append(toolbar,calibrationState);parent.append(section);
- const progress=make('progress',null,'ec-calibration-progress');progress.max=5000;progress.value=0;progress.hidden=true;progress.setAttribute('aria-label','校准等待进度');toolbar.after(progress);
- calibrate.onclick=()=>{const dialog=make('dialog',null,'ec-calibration-reminder');dialog.append(make('h3','基准 ADC 校准'),make('p','请松开所有按键，校准期间不要按任何按键。'));const cancel=make('button','取消'),start=make('button','开始校准','primary');dialog.append(cancel,start);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});cancel.onclick=()=>dialog.close();start.onclick=()=>{dialog.close();run(async()=>{calibrate.disabled=true;reload.disabled=true;saveCalibration.disabled=true;progress.hidden=false;progress.value=0;const started=performance.now();const tick=()=>{const elapsed=Math.min(5000,performance.now()-started);progress.value=elapsed;calibrationState.textContent=`正在校准，请勿按键… ${Math.ceil((5000-elapsed)/1000)} 秒`};tick();const timer=setInterval(tick,50);try{await api.calibrate();const remaining=5000-(performance.now()-started);if(remaining>0)await new Promise(resolve=>setTimeout(resolve,remaining));progress.value=5000;clearInterval(timer);calibrationState.textContent='正在读取校准值…';await refresh();calibrationState.textContent='已读取校准后的 ADC';notice('5 秒校准等待结束，已重新读取基准 ADC。')}catch(e){calibrationState.textContent='校准或读取失败，请重试';throw e}finally{clearInterval(timer);progress.hidden=true;calibrate.disabled=false;reload.disabled=false;saveCalibration.disabled=false}})};dialog.showModal();cancel.focus()};
+ calibrate.onclick=()=>{const dialog=make('dialog',null,'ec-calibration-reminder');dialog.append(make('h3','基准 ADC 校准'),make('p','请松开所有按键，校准期间不要按任何按键。'));const cancel=make('button','取消'),start=make('button','开始校准','primary');dialog.append(cancel,start);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});cancel.onclick=()=>dialog.close();start.onclick=()=>{dialog.close();run(async()=>{
+  calibrate.disabled=reload.disabled=saveCalibration.disabled=true;
+  wrap.inert=sliders.inert=true;
+  calibrationState.classList.add('ec-waiting');
+  calibrationState.textContent='正在校准，请勿按键…';
+  try{
+   await api.calibrate();
+   calibrationState.textContent='正在接收基准 ADC 和偏移数据…';
+   await refresh();
+   calibrationState.textContent='校准数据已收齐，可保存校准 ADC。';
+  }catch(e){
+   calibrationState.textContent='校准或读取失败，请重新校准。';
+   throw e;
+  }finally{
+   calibrationState.classList.remove('ec-waiting');
+   wrap.inert=sliders.inert=false;
+   calibrate.disabled=reload.disabled=false;
+  }
+ })};dialog.showModal();cancel.focus()};
  const status=make('p','等待读取','muted');status.setAttribute('role','status');section.append(status);
  const wrap=make('div',null,'boardWrap'),board=make('div',null,'keyboard ec-adc-board');wrap.append(board);section.append(wrap);
  const keys=visibleLayout(parseLayout(device.definition),device.definition.layouts.labels||[],device.layoutOptions).filter(k=>!k.encoder),bounds=layoutBounds(keys),unit=61.2,gap=6;
@@ -72,7 +89,7 @@ async function mountAdcBoard(parent,device,make,notice,run) {
  observer.observe(wrap);fit();
  section.closest('dialog')?.addEventListener('close',()=>observer.disconnect(),{once:true});
 
- const refresh=async()=>{status.textContent='正在读取基准 ADC…';const baseline=await api.baselines(),actuation=await api.offset(2),release=await api.offset(3);cache.baseline=baseline;offsets.actuation=actuation;offsets.release=release;syncLimits();draw()};
+ const refresh=async()=>{saveCalibration.disabled=true;try{status.textContent='正在读取基准 ADC…';const baseline=await api.baselines(),actuation=await api.offset(2),release=await api.offset(3);cache.baseline=baseline;offsets.actuation=actuation;offsets.release=release;syncLimits();draw();saveCalibration.disabled=false}catch(e){status.textContent="读取失败";throw e}};
  const saveCalibration=make('button','保存校准 ADC');saveCalibration.disabled=true;saveCalibration.onclick=()=>run(async()=>{saveCalibration.disabled=true;try{calibrationState.textContent='正在写入 ADC…';cache.baseline=await api.saveCalibration(cache.baseline);draw();calibrationState.textContent='ADC 已发送，标记指令已应答';notice('网页当前基准 ADC 已分包发送，随后已发送标记 0x45434231。')}finally{saveCalibration.disabled=false}});const actions=make('div',null,'ec-adc-actions');toolbar.append(actions);actions.append(calibrate,saveCalibration);
  const reload=make('button','读取 ADC');reload.onclick=()=>run(async()=>{reload.disabled=true;try{await refresh();notice('已读取基准 ADC，未执行校准。')}finally{reload.disabled=false}});heading.append(reload);reload.className='ec-reload';
  const keyEditors=[];

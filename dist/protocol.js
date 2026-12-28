@@ -39,14 +39,14 @@ export class Transport {
  }
  async drain(){let remaining=this.quiet;const start=Date.now();while(remaining>0){await new Promise(r=>setTimeout(r,remaining));remaining=this.quiet-(Date.now()-Math.max(start,this.lastInput));if(Date.now()-start>3000)throw Error('设备持续发送迟到响应，请重新连接')}}
  retrySafe(bytes){if(bytes[0]===0x17)return false;if(bytes[0]===0x18)return true;if(bytes[0]===0x14)return false;if(bytes[0]===0x15)return true;return [1,2,4,5,7,8,9,12,13,14,15,17,18].includes(bytes[0])||(bytes[0]===254&&[0,1,2,3,4,5,9,10,11,13].includes(bytes[1]))}
- async attempt(packet,bytes){return new Promise((resolve,reject)=>{
-  const timer=setTimeout(()=>{this.pending=null;const e=Error('设备响应超时');e.timeout=true;reject(e)},this.timeout);
+ async attempt(packet,bytes,timeout=this.timeout){return new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>{this.pending=null;const e=Error('设备响应超时');e.timeout=true;reject(e)},timeout);
   const pending=this.pending={bytes,resolve:a=>{clearTimeout(timer);resolve(a)},cancel:()=>{
    clearTimeout(timer);this.pending=null;reject(Error('USB 设备已断开，请重新连接'));
   }};
   this.device.sendReport(this.report,packet).catch(e=>{if(this.pending===pending){clearTimeout(timer);this.pending=null;reject(e)}});
  })}
- send(bytes,{retry=true}={}){const task=this.queue.then(async()=>{
+ send(bytes,{retry=true,timeout}={}){const task=this.queue.then(async()=>{
   if(this.dead||this.device.opened===false)throw Error('USB 设备已断开，请重新连接');
   if(bytes.length>32)throw Error('数据包超出 32 字节');
   const packet=new Uint8Array(32);packet.set(bytes);
@@ -54,7 +54,7 @@ export class Transport {
   const count=retry&&this.retrySafe(bytes)?this.retries+1:1;
   for(let i=0;i<count;i++){
    if(this.dead)throw Error('USB 设备已断开，请重新连接');
-   try{const a=await this.attempt(packet,bytes);if(i)await this.drain();return a}
+   try{const a=await this.attempt(packet,bytes,timeout);if(i)await this.drain();return a}
    catch(e){if(!e.timeout){if(this.device.opened===false)this.dead=true;throw e}
     if(i+1===count){this.recover=true;throw Object.assign(Error(`命令 0x${bytes[0].toString(16)} 响应超时（已发送 ${count} 次），设备未被标记为断开；请重试操作`),{timeout:true})}
     this.onRetry({command:bytes[0],attempt:i+1,total:count-1});await this.drain();
