@@ -880,7 +880,7 @@ async function mountProfiles(host,device,ui){
  const actions=el('div','boot-actions');
  const reset=el('button','','恢复默认'),save=el('button','primary','保存配置');
  reset.type='button';
- reset.onclick=()=>{fill();ui.notice('已填入示例默认值，保存后写入键盘。')};
+ reset.onclick=()=>{fill();ui.notice('已填入示例默认值，请保存后重启设备或切换蓝牙 / 2.4G 信道。')};
  form.oninput=()=>ui.notice('有未保存的修改');
  form.onsubmit=event=>{
   event.preventDefault();
@@ -898,7 +898,8 @@ async function mountProfiles(host,device,ui){
   });
  };
  actions.append(reset,save);
- form.append(grid,hint,radio,actions);
+ const note=el('p','profile-restart-note','保存后，需重启设备或切换蓝牙 / 2.4G 信道，配置才会生效。切换信道相当于重启设备。');
+ form.append(grid,hint,radio,note,actions);
  host.append(form);
  fill(current);
 }

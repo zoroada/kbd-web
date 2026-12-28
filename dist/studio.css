@@ -923,3 +923,6 @@ body .layout-grid .layout-choice select:not([multiple]){width:100%;max-width:non
  box-sizing:border-box;flex:none;width:13em;height:2.7em;
 }
 .mapping-controls .layer-group .key-point:empty{visibility:hidden}
+
+.device-profiles .profile-restart-note{margin:12px 0 0;color:#c62828;font-size:16px;font-weight:700;line-height:1.55}
+:root[data-theme=dark] .device-profiles .profile-restart-note{color:#ff9393}
