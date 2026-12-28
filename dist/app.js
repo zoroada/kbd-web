@@ -4,10 +4,10 @@ import {bindLayerTip} from './layer-tip.js?v=5';
 import {readSleepTime,writeSleepTime} from './sleep-time.js';
 import {ReceiverProtocol,ReceiverTransport} from './receiver.js?v=receiver-boot-7';
 const mountEcCalibration=async(host,...args)=>{
- const view=await import('./ec-calibration.js?v=perf2');
+ const view=await import('./ec-calibration.js?v=ui5');
  if(host.isConnected)return view.mountEcCalibration(host,...args);
 };
-import {parseVil,stringifyVil,vilToSnapshot,snapshotToVil} from './vil-file.js';
+import {checkVilCompatibility,parseVil,stringifyVil,vilToSnapshot,snapshotToVil} from './vil-file.js?v=73';
 import {saveFile} from './file-save.js';
 const mountLighting=async(host,...args)=>{
  const view=await import('./lighting.js?v=perf1');
@@ -23,7 +23,7 @@ const mountSettings=async(host,...args)=>{
 };
 import {installDeviceCache} from './device-cache.js?v=override-repeat-2';
 import {parseLayout,keyShape,keyRectangles,layoutBounds,parseLayoutFile,layoutChoices,changeLayoutChoice,visibleLayout} from './layout.js?v=compound-keys-4';
-import {mountPalette,keyTone} from './palette.js?v=map1';
+import {mountPalette,keyTone} from './palette.js?v=map3';
 // SPDX-License-Identifier: GPL-2.0-or-later
 import {createLabeler,encoderDirection} from './key-labels.js';
 import {Transport,Keyboard,integer,u16,read16} from './protocol.js?v=perf4';
@@ -32,7 +32,7 @@ let userKeys=[],bootDevice=null;
 let receiver=null,receiverInfo=null;
 let kb=null,previewDefinition=null,previewOptions=0,page=0,layer=0,selected=null,keydefs=[],codes={},macros=[],matrixTimer=null,matrixStart=null,testedKeys=new Set(),busy=false,settingsSchema,officialLabels={},encoderValues=new Map(),label=()=>'';
 const pages=[['⌘','键盘'],['↻','旋钮'],['≋','宏'],['☼','灯光'],['♧','Tap Dance'],['⌗','组合键'],['⇄','按键覆盖'],['↪','替代重复键'],['⚙','QMK 设置'],['▦','矩阵测试'],['◇','文件备份'],['◉','静电容校准'],['⌁','接收器'],['◷','睡眠时间'],['↓','固件下载'],['','改键与功能设置'],['','键盘使用说明']];
-function notice(s){$('#notice').textContent=s;const local=$('#security-notice');if(local)local.textContent=s}
+function notice(s){$('#notice').textContent=s;const local=$('#security-notice');if(local)local.textContent=s;const info=document.querySelector('.vil-file-dialog[open] .vil-feedback,dialog.device-options[open] .security-feedback');if(info)info.textContent=s}
 async function run(fn){if(busy)return;busy=true;document.body.setAttribute('aria-busy','true');try{await fn()}catch(e){notice('操作失败：'+e.message);console.error(e)}finally{busy=false;document.body.removeAttribute('aria-busy')}}
 function button(text,fn,cls=''){const b=el('button',cls,text);b.onclick=()=>run(fn);return b}let currentPaletteTab='Basic';let editorHost=null;function panel(title){const p=el('div','panel');if(title)p.append(el('h3','',title));(editorHost||$('#content')).append(p);return p}function field(parent,title,value,max=65535){const d=el('div','field'),i=el('input');i.type='number';i.min=0;i.max=max;i.value=value;d.append(el('label','',title),i);parent.append(d);return i}function select(parent,items,value){const s=el('select');items.forEach(([v,t])=>{const o=el('option','',t);o.value=v;s.append(o)});s.value=value;parent.append(s);return s}const hex=n=>'0x'+n.toString(16).padStart(4,'0');function parse(s){s=String(s).trim();if(s in codes)return codes[s];return integer(s)}
 const modifierTemplates=new Map();
@@ -74,7 +74,7 @@ async function render(){currentPalette?.dispose();currentPalette=null;document.q
  $('#subtitle').textContent=manual?'连接、切换设备与日常维护':'按键映射、键层与进阶设置';
  const host=panel();
  host.classList.add('help-book');
- const {showHelp}=await import('./help.js?v=6');
+ const {showHelp}=await import('./help.js?v=7');
  if(host.isConnected)showHelp(host,manual);
  return;
 }if(page===14){
@@ -173,14 +173,22 @@ function receiverPage(){
 }
 navigator.hid?.addEventListener('disconnect',e=>{if(receiver?.device===e.device){const old=receiver;receiver=null;receiverInfo=null;old.close().catch(()=>{});notice(old.booting?'接收器在 Boot 指令后断开，请使用固件工具刷写。':'接收器已断开。');if(page===12)render()}});
 function openFileMenu(){return openSecurity()}
+function importPicker(title,accept,handler){
+ const label=el('label','file-action',title),input=el('input');
+ input.type='file';input.accept=accept;input.setAttribute('aria-label',title);label.classList.add('native-picker');
+ input.onchange=()=>{const file=input.files[0];input.value='';if(file)handler(file)};
+ label.append(input);return label;
+}
 function fileActions(parent){
  const actions=el('div','file-actions');
- const load=button('加载 VIL 配置…',()=>vilInput.click(),'file-action');
- const save=button('保存当前配置…',()=>saveFile(async()=>stringifyVil(snapshotToVil(await snapshot(),decodeMacro)),(kb.definition.name||'keyboard')+'.vil'),'file-action');save.disabled=!kb;
- const json=button('加载 JSON 布局…',()=>layoutFile.click(),'file-action');
- const definitions=button('下载 VIA 定义',()=>saveFile(async()=>{const response=await fetch('https://raw.githubusercontent.com/vial-kb/via-keymap-precompiled/main/via_keyboard_stack.json');if(!response.ok)throw Error('VIA 定义下载失败');return response.text()},'via_keyboard_stack.json'),'file-action');
- const dummy=button('加载离线 JSON…',()=>offlineJSON.click(),'file-action');
- actions.append(load,save,json,definitions,dummy);parent.append(actions);
+ const load=importPicker('导入键盘配置 .vil','.vil,.json,application/json',loadVilFile);
+ const save=button('导出键盘配置 .vil',()=>saveFile(async()=>stringifyVil(snapshotToVil(await snapshot(),decodeMacro)),(kb.definition.name||'keyboard')+'.vil'),'file-action');save.disabled=!kb;
+ const json=importPicker('导入物理布局 .json','.json,application/json',loadLayoutFile);
+ const layout=kb?.definition??previewDefinition;
+ const exportLayout=button('导出物理布局 .json',()=>download(layout,(layout.name||'keyboard')+'.json'),'file-action');
+ exportLayout.disabled=!layout;
+ actions.append(load,save,json,exportLayout);
+ parent.append(actions,el('p','muted','配置文件（.vil）保存各层键码、宏和组合键。布局文件（.json）描述按键位置和矩阵映射，导入时不会改写键码。'));
 }
 async function openSecurity(caption='文件'){
  const device=kb;
@@ -263,34 +271,59 @@ async function disconnect(){
 }
 $('#disconnect').onclick=()=>run(disconnect);
 $('#connect').onclick=()=>run(connect);navigator.hid?.addEventListener('disconnect',e=>{if(kb?.t?.device===e.device){if(bootDevice===kb)return;stopMatrix();kb.t.dispose();kb=null;notice('设备已断开，请重新连接。');render()}});
-const vilInput=el('input','file-picker-input');vilInput.id='vil-file';vilInput.type='file';vilInput.accept='.vil,application/json';
-const vilLabel=el('label','file-picker','读取 .vil');vilLabel.htmlFor=vilInput.id;$('#layout-file').before(vilInput);
-vilInput.onclick=()=>{vilInput.value=''};
-vilInput.onchange=async()=>{
- const file=vilInput.files[0];if(!file)return;
+async function loadVilFile(file){
  while(busy)await new Promise(resolve=>setTimeout(resolve,50));
  await run(async()=>{if(file.size>4*1024*1024)throw Error('VIL 文件不能超过 4 MB');const data=parseVil(await file.text());await showVilFile(data,file.name)});
 };
 import {downloadLayers} from './layer-image.js?v=svg1';
 
 async function showVilFile(data,name){
- const dialog=el('dialog','vil-file-dialog'),head=el('div','key-picker-header'),title=el('strong','',name),close=el('button','','关闭');head.append(title,close);
- dialog.append(head,el('p','muted',`${data.layout.length} 层 · ${data.layout[0].length} × ${data.layout[0][0].length} 矩阵 · ${(data.macro||[]).length} 个宏`));
- close.textContent='退出布局';
- const toolbar=el('div','toolbar layers'),matrix=el('div','mapping-panel'),info=el('p','muted');
- dialog.append(toolbar,info,matrix);
+ const dialog=el('dialog','vil-file-dialog vil-preview'),head=el('header','vil-head'),close=el('button','','退出布局');
  const rows=data.layout[0].length,cols=data.layout[0][0].length;
+ const meta=el('div','vil-meta');
+ meta.append(el('strong','',name),el('small','muted',`${data.layout.length} 层　·　${rows} × ${cols} 矩阵　·　${(data.macro||[]).length} 个宏`));
+ head.append(el('span','vil-mark','VIL'),meta,close);
+ const bar=el('div','vil-bar'),toolbar=el('div','vil-tabs'),tools=el('div','vil-tools'),matrix=el('div','vil-matrix'),info=el('div','vil-feedback muted'),inspect=el('div','vil-inspect');
+ bar.append(toolbar,tools);dialog.append(head,bar,info,matrix,inspect);
+ function fit(){
+  const board=matrix.querySelector('.keyboard');
+  if(board&&matrix.clientWidth)board.style.zoom=Math.min(1,(board.parentElement.clientWidth-30)/parseFloat(board.style.width));
+ }
+ const observer=new ResizeObserver(fit);
+ observer.observe(matrix);
+ dialog.addEventListener('close',()=>{observer.disconnect();dialog.remove()},{once:true});
  const matches=d=>d?.matrix?.rows===rows&&d.matrix.cols===cols;
  let definition=matches(previewDefinition)?previewDefinition:null;
- if(kb&&matches(kb.definition)&&(data.uid==null||BigInt(data.uid)===BigInt('0x'+kb.uid)))definition=kb.definition;
+ let mismatch='',layoutName='';
+ if(kb){
+  try{
+   if(kb.macroCount==null)kb.macroCount=(await kb.send(12))[1];
+   checkVilCompatibility(data,kb);
+   if(matches(kb.definition))definition=kb.definition;
+  }catch(e){mismatch=e.message}
+ }
  if(!definition&&rows===5&&cols===12&&String(data.uid)==='10868723390092719'&&data.layout[0][3][1]===-1){
   definition=await fetch('hx40-layout.json').then(r=>r.json()).catch(()=>null);
  }
- const labels=await fetch('vial-labels.json').then(r=>r.json()).catch(()=>({}));
+ const version=(data.vial_protocol??kb?.version??6)>=6?6:5;
+ const [table,labels]=await Promise.all(['keycodes-v'+version+'.json','vial-labels.json'].map(url=>fetch(url).then(r=>r.json()).catch(()=>({}))));
+ const readable=createLabeler(table,labels);
  let index=0;
+ const toggle=el('button','','原始键码');
+ toggle.setAttribute('aria-pressed','false');
+ toggle.onclick=()=>{toggle.setAttribute('aria-pressed',String(toggle.getAttribute('aria-pressed')!=='true'));draw()};
+ function describe(k,raw){
+  inspect.replaceChildren(el('span','',k.encoder?`旋钮 ${k.row+1} ${encoderDirection(k.col)}`:`行 ${k.row} · 列 ${k.col}`),el('code','',String(raw??'—')));
+  data.layout.forEach((l,i)=>{
+   const value=k.encoder?data.encoder_layout?.[i]?.[k.row]?.[k.col]:l[k.row][k.col];
+   inspect.append(el('span',i===index?'active':'',`L${i}  ${format(value).replaceAll('\n',' ')}`));
+  });
+ }
  function format(raw){
   if(raw==null||raw===-1)return '—';
   const key=String(raw);
+  if(toggle.getAttribute('aria-pressed')==='true')return key;
+  if(/^(0x[0-9a-f]+|[0-9]+)$/i.test(key))return readable(Number(key));
   return Object.hasOwn(labels,key)?labels[key]:key.replaceAll('KC_','').replace('(','\n(');
  }
  const exportImage=el('button','','导出全部层 SVG');
@@ -307,24 +340,34 @@ async function showVilFile(data,name){
    }catch(e){info.textContent=e.message}finally{exportImage.disabled=false}
   };
   matrix.replaceChildren();
-  drawBoard(matrix,false,true,false,{definition:layout,keys,options:data.layout_options??0,format,layers:data.layout,current:index,
+  drawBoard(matrix,false,true,false,{definition:layout,keys,options:data.layout_options??0,format,describe,layers:data.layout,current:index,
    value:k=>k.encoder?data.encoder_layout?.[index]?.[k.row]?.[k.col]:data.layout[index][k.row][k.col]});
-  info.textContent=definition?'物理布局 · '+(definition.name||'已加载'):'当前按矩阵预览，选择对应的布局 JSON 可还原实际键位。';
+  fit();
+  inspect.textContent='悬停或点击按键，查看原始键码和各层映射';
+  info.classList.toggle('loaded',!!layoutName);
+  info.textContent=layoutName?'已加载 '+layoutName+' · '+matrix.querySelectorAll('.key').length+' 个按键':definition?'物理布局 · '+(definition.name||'已加载'):'当前按矩阵预览，选择对应的布局 JSON 可还原实际键位。';
   toolbar.querySelectorAll('[data-layer]').forEach(b=>b.classList.toggle('active',Number(b.dataset.layer)===index));
  };
  toolbar.append(el('span','layer-label','键层'));
  data.layout.forEach((_,i)=>{const b=el('button','',String(i));b.dataset.layer=i;b.onclick=()=>{index=i;draw()};toolbar.append(b)});
- const file=el('input');file.type='file';file.accept='.json';file.hidden=true;
- const choose=el('button','','选择布局 JSON');choose.onclick=()=>file.click();
- file.onchange=async()=>{
-  if(!file.files.length)return;
+ info.setAttribute('role','status');
+ if(mismatch)info.after(el('div','vil-error',mismatch));
+ const choose=importPicker('选择布局 JSON','.json,application/json',async file=>{
+  const previous=definition,previousName=layoutName;
+  info.classList.remove('loaded');
+  info.textContent='正在读取 '+file.name;
   try{
-   const d=parseLayoutFile(await file.files[0].text());
-   if(!matches(d))throw Error('布局矩阵尺寸与 VIL 不匹配');
-   definition=d;draw();
-  }catch(e){info.textContent=e.message}finally{file.value=''}
- };
- toolbar.append(choose,file,exportImage);draw();
+   if(file.size>4*1024*1024)throw Error('布局文件不能超过 4 MB');
+   const d=parseLayoutFile(await file.text());
+   if(!matches(d))throw Error(`JSON 矩阵为 ${d.matrix.rows} × ${d.matrix.cols}，当前 VIL 需要 ${rows} × ${cols}`);
+   definition=d;layoutName=file.name;draw();
+  }catch(e){
+   if(definition!==previous){definition=previous;layoutName=previousName;draw()}
+   info.classList.remove('loaded');
+   info.textContent=file.name+' 加载失败，'+e.message;
+  }
+ });
+ tools.append(toggle,choose,exportImage);draw();
  $('#security-dialog')?.close();
  const details=el('details'),summary=el('summary','','完整配置'),text=el('textarea');text.readOnly=true;text.value=stringifyVil(data);details.append(summary,text);dialog.append(details);
  const actions=el('div','actions'),save=button('另存为 .vil',()=>saveFile(()=>stringifyVil(data),name));actions.append(save);
@@ -335,25 +378,13 @@ async function showVilFile(data,name){
   const baseline=await snapshot();const next=vilToSnapshot(data,baseline,codes,encodeMacro);validateSnapshot(next);await restore(next);
   dialog.close();dialog.remove();await loadCodes();await render();notice('VIL 配置已导入键盘。');
  },'primary'));
- else dialog.append(el('p','muted','当前为文件预览；连接对应键盘后重新读取，可将配置导入设备。'));
- dialog.append(actions);document.body.append(dialog);close.onclick=()=>{dialog.close();dialog.remove()};dialog.addEventListener('cancel',()=>dialog.remove(),{once:true});dialog.showModal();
+ else actions.prepend(el('small','muted','连接键盘后重新打开文件即可导入'));
+ dialog.append(actions);document.body.append(dialog);close.onclick=()=>dialog.close();dialog.showModal();fit();
 }
-const offlineJSON=el('input','file-picker-input');offlineJSON.id='offline-json-file';offlineJSON.type='file';offlineJSON.accept='.json,application/json';document.body.append(offlineJSON);
-offlineJSON.onclick=()=>{offlineJSON.value=''};
-offlineJSON.onchange=async()=>{const file=offlineJSON.files[0];if(!file)return;while(busy)await new Promise(r=>setTimeout(r,50));await run(async()=>{
- if(file.size>4*1024*1024)throw Error('JSON 文件不能超过 4 MB');
- const definition=parseLayoutFile(await file.text()),dialog=el('dialog','vil-file-dialog'),head=el('div','security-dialog-header'),close=el('button','','退出布局');head.append(el('h2','',definition.name||file.name),close);dialog.append(head);
- dialog.append(el('p','muted','离线布局预览'));
- const saved=[previewDefinition,keydefs,previewOptions];
- try{previewDefinition=definition;keydefs=parseLayout(definition);previewOptions=0;drawBoard(dialog,false,true)}finally{[previewDefinition,keydefs,previewOptions]=saved}
- dialog.querySelectorAll('.key,.encoder-key').forEach(b=>{b.onclick=null;b.tabIndex=-1});
- close.onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove(),{once:true});document.body.append(dialog);dialog.showModal();
-})};
 const layoutFile=$('#layout-file');
-function layoutPickerLabel(){const label=el('label','file-picker','加载布局 JSON');label.htmlFor='layout-file';return label}
-layoutFile.onclick=()=>{layoutFile.value=''};
-layoutFile.onchange=async()=>{
- const file=layoutFile.files[0];if(!file)return;
+function layoutPickerLabel(){return importPicker('导入物理布局 .json',layoutFile.accept,loadLayoutFile)}
+layoutFile.onchange=()=>{const file=layoutFile.files[0];layoutFile.value='';if(file)loadLayoutFile(file)};
+async function loadLayoutFile(file){
  // The native picker opens immediately. Only parsing waits for an active operation.
  while(busy)await new Promise(resolve=>setTimeout(resolve,50));
  await run(async()=>{
@@ -361,8 +392,9 @@ layoutFile.onchange=async()=>{
  notice('正在读取布局 JSON：'+file.name);
  const definition=parseLayoutFile(await file.text());
  if(kb&&(definition.matrix.rows!==kb.rows||definition.matrix.cols!==kb.cols))throw Error('JSON 矩阵尺寸与已连接键盘不匹配');
+ const parsed=parseLayout(definition);
  $('#security-dialog')?.close();
- keydefs=parseLayout(definition);previewOptions=0;selected=null;page=0;
+ keydefs=parsed;previewOptions=0;selected=null;page=0;
  if(kb){kb.definition={...kb.definition,name:definition.name||kb.definition.name,layouts:definition.layouts};notice('布局已载入，键值来自已连接键盘。')}
  else{previewDefinition=definition;notice('布局预览：显示矩阵位置与旋钮方向，连接设备后可读取真实键值。')}
  await render();
@@ -478,9 +510,12 @@ function drawBoard(p,test=false,preview=false,adc=false,vil=null){
    const legend=b.querySelector('.compound-legend,.encoder-legend')||b;
    legend.textContent=vil.format(raw);
    b.title=k.row+','+k.col+' · '+(raw??'—');
-   b.onclick=null;b.tabIndex=-1;b.style.cursor='default';
+   b.onmouseenter=b.onfocus=b.onclick=()=>vil.describe(k,raw);
+   b.classList.toggle('vil-code',legend.textContent.startsWith('0x'));
+   b.setAttribute('aria-label',legend.textContent+' · '+b.title);
+   b.removeAttribute('title');
   }
-  if(!k.encoder && !test && !adc && (vil ? vil.layers.length>1 : !preview && kb.layers>1)) {
+  if(!k.encoder && !test && !adc && !vil && !preview && kb.layers>1) {
    b.setAttribute('aria-label',b.textContent+' · '+b.title);
    b.removeAttribute('title');
   }
@@ -489,8 +524,7 @@ function drawBoard(p,test=false,preview=false,adc=false,vil=null){
  }
  keys.sort((a,b)=>a.k.y-b.k.y||a.k.x-b.k.x);
  boardKeys.set(board,keys);
- if(vil) bindLayerTip(board,vil.layers.length,()=>vil.current,(l,r,c)=>vil.layers[l][r][c],vil.format);
- else if(!preview&&!test&&!adc) bindLayerTip(board,kb.layers,()=>layer,kb.code.bind(kb),label);
+ if(!vil&&!preview&&!test&&!adc) bindLayerTip(board,kb.layers,()=>layer,kb.code.bind(kb),label);
  wrap.append(board);p.append(wrap);
  return keys;
 }
@@ -680,11 +714,17 @@ async function dynamicUI(type,initialIndex=0){
 }
 function encodeMacro(actions){const out=[];for(const a of actions){if(a.type==='text'){const bytes=[...new TextEncoder().encode(a.value)];if(bytes.some(b=>b===0||b<=3))throw Error('文本不能包含宏控制字符');out.push(...bytes)}else if(a.type==='delay'){if(kb.version<2)throw Error('固件不支持延时');const n=integer(a.value,65024);out.push(1,4,n%255+1,Math.floor(n/255)+1)}else{let k=parse(a.value);const op={tap:1,down:2,up:3}[a.type];if(!op)throw Error('未知宏动作');if(kb.version>=2)out.push(1);if(k>255){if(kb.version<5)throw Error('固件不支持扩展宏键码');if(!(k&255))k=(k>>8)|0xff00;out.push(op+4,...u16(k))}else{if(!k)throw Error('宏动作不能使用空键码');out.push(op,k)}}}return out}
 function decodeMacro(bytes){const a=[];let text=[];const flush=()=>{if(text.length){a.push({type:'text',value:new TextDecoder().decode(new Uint8Array(text))});text=[]}};for(let i=0;i<bytes.length;){let op=kb.version>=2?(bytes[i]===1?bytes[i+1]:0):(bytes[i]<=3?bytes[i]:0);if(!op){text.push(bytes[i++]);continue}flush();i+=kb.version>=2?2:1;if(op===4){a.push({type:'delay',value:(bytes[i]-1)+(bytes[i+1]-1)*255});i+=2}else if(op>=1&&op<=7){let k=op>=5?read16(bytes,i):bytes[i];i+=op>=5?2:1;if(k>0xff00)k=(k&255)<<8;a.push({type:['tap','down','up'][(op-1)%4],value:hex(k)})}else throw Error('无法解析的宏操作')}flush();return a}
+import {recordMacro,mouseLabel} from './macro-recorder.js?v=67';
+import {timeline} from './macro-timeline.js';
 async function macroUI(initialIndex=0){
  const p=panel();p.classList.add('macro-workspace');macros=await kb.macros();if(!kb.macroCount){p.append(el('p','','固件未启用宏。'));return}
  let index=initialIndex;const drafts=new Map(),tabs=el('div','macro-tabs'),body=el('div','macro-rows'),footer=el('div','macro-footer'),memory=el('span','muted');let actions=[];
  const tabButtons=macros.map((_,i)=>{const b=button('M'+i,()=>{drafts.set(index,actions);index=i;load()});tabs.append(b);return b});const preview=el('div','entry-live macro-live');
- p.append(tabs,body,preview,footer);
+ let selected=0;
+ const track=el('div','mt-track'),inspector=el('div','mt-inspector'),legend=el('div','mt-legend');
+ legend.innerHTML='<span class="mt-down">▼ 按下</span><span class="mt-up">▲ 释放</span><span><span class="mt-down">▼</span><span class="mt-up">▲</span> 轻点 / 文本</span><span>点击键帽或时间编辑</span>';
+ body.append(track);p.append(tabs,legend,body,inspector,preview,footer);
+ function paint(){timeline(track,actions,v=>mouseLabel(parse(v),codes)??label(parse(v)).replace(/\s+/g,' '),selected,i=>{selected=i;draw()})}
  function usage(){
   preview.replaceChildren(cardDemo(describeMacro(actions,index,label,true).demo));
   try{const size=macros.reduce((sum,m,i)=>sum+(drafts.has(i)?encodeMacro(drafts.get(i)).length:m.length)+1,0);memory.textContent=`宏内存：${size} / ${kb.macroSize} 字节`}catch(e){memory.textContent=e.message}}
@@ -704,29 +744,37 @@ async function macroUI(initialIndex=0){
   }catch(e){error.textContent=e.message}});
   buttons.append(button('取消',close),apply);dialog.append(title,input,error,buttons);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
  });
- const add=button('+ 添加动作',()=>{actions.push({type:'text',value:''});draw()});
- const enter=button('轻点 Enter',()=>{actions.push({type:'tap',value:hex(codes.KC_ENTER??40)});draw()});
+ const add=button('+ 添加动作',()=>{actions.push({type:'text',value:''});selected=actions.length-1;draw()});
+ const record=button('● 录制按键',()=>{
+  const used=macros.reduce((sum,m,i)=>sum+(drafts.has(i)?encodeMacro(drafts.get(i)).length:m.length)+1,0);
+  recordMacro({codes,index,remaining:kb.macroSize-used,encode:encodeMacro,timing:kb.version>=2,
+   append:steps=>{actions.push(...steps);selected=actions.length-1;draw();body.scrollTop=body.scrollHeight}});
+ },'record-keys');
+ const enter=button('轻点 Enter',()=>{actions.push({type:'tap',value:hex(codes.KC_ENTER??40)});selected=actions.length-1;draw()});
  const revert=button('重置',()=>{actions=[];draw()});
  const save=button('保存',async()=>{
   if((await kb.vial(5))[0]!==1)throw Error('请先在「文件备份」完成物理解锁');
   drafts.set(index,actions);const next=macros.map((m,i)=>drafts.has(i)?encodeMacro(drafts.get(i)):[...m]);
   await kb.saveMacros(next);macros=next;drafts.clear();notice('宏已保存');if($('#modal').open)$('#modal').close();
- },'primary');footer.append(editText,memory,add,enter,revert,save);
- function move(i,delta){const j=i+delta;if(j<0||j>=actions.length)return;[actions[i],actions[j]]=[actions[j],actions[i]];draw()}
+ },'primary');footer.append(editText,memory,record,add,enter,revert,save);
+ function move(i,delta){const j=i+delta;if(j<0||j>=actions.length)return;[actions[i],actions[j]]=[actions[j],actions[i]];selected=j;draw()}
  function draw(){
-  drafts.set(index,actions);tabButtons.forEach((b,i)=>b.classList.toggle('active',i===index));$('#modalTitle').textContent='编辑 M'+index;body.replaceChildren();
+  drafts.set(index,actions);tabButtons.forEach((b,i)=>b.classList.toggle('active',i===index));$('#modalTitle').textContent='编辑 M'+index;inspector.replaceChildren();
+  selected=Math.max(0,Math.min(selected,actions.length-1));paint();
+  track.querySelector('.mt-current')?.scrollIntoView({block:'nearest'});
   actions.forEach((a,i)=>{
-   const row=el('div','macro-action'),arrows=el('div','macro-move'),up=button('▲',()=>move(i,-1)),down=button('▼',()=>move(i,1));
+   if(i!==selected)return;
+   const row=el('div','macro-action'),arrows=el('div','macro-move'),up=button('←',()=>move(i,-1)),down=button('→',()=>move(i,1));
    up.disabled=i===0;down.disabled=i===actions.length-1;up.setAttribute('aria-label','上移动作');down.setAttribute('aria-label','下移动作');arrows.append(up,down);row.append(arrows);
    const type=select(row,[['text','Text'],['tap','Tap'],['down','Down'],['up','Up'],['delay','Delay (ms)']],a.type);
    type.onchange=()=>{a.type=type.value;a.value=a.type==='text'?'':a.type==='delay'?100:'0x0004';draw()};
    const value=el('div','macro-value');
-   if(['tap','down','up'].includes(a.type))value.append(keyPickerButton(parse(a.value),code=>{a.value=hex(code);usage()},'宏动作按键'));
-   else{const input=el('input');input.type=a.type==='delay'?'number':'text';if(a.type==='delay'){input.min=0;input.max=65024}input.value=a.value;input.setAttribute('aria-label',a.type==='delay'?'延时（毫秒）':'输入文本');input.oninput=()=>{a.value=input.value;usage()};value.append(input)}
-   const remove=button('×',()=>{actions.splice(i,1);draw()},'macro-delete');remove.setAttribute('aria-label','删除动作');row.append(value,remove);body.append(row);
+   if(['tap','down','up'].includes(a.type))value.append(keyPickerButton(parse(a.value),code=>{a.value=hex(code);paint();usage()},'宏动作按键'));
+   else{const input=el('input');input.type=a.type==='delay'?'number':'text';if(a.type==='delay'){input.min=0;input.max=65024}input.value=a.value;input.setAttribute('aria-label',a.type==='delay'?'延时（毫秒）':'输入文本');input.oninput=()=>{a.value=input.value;paint();usage()};value.append(input)}
+   const remove=button('×',()=>{actions.splice(i,1);draw()},'macro-delete');remove.setAttribute('aria-label','删除动作');row.append(value,remove);inspector.append(row);
   });usage();
  }
- function load(){actions=drafts.get(index)??decodeMacro(macros[index]);draw()}load();
+ function load(){selected=0;actions=drafts.get(index)??decodeMacro(macros[index]);draw()}load();
 }
 async function mountProfiles(host,device,ui){
  const current=await readProfiles(device);
@@ -823,6 +871,28 @@ async function layoutUI(q,device,{notice,run}){
  dialog.addEventListener('close',()=>{if(matrixStart===start){stopMatrix();matrixStart=null}},{once:true});
  const button=(title,fn)=>{const b=el('button','',title);b.onclick=()=>run(fn);return b};
  drawLayoutChoices(q);drawBoard(q,true);
+ const wrap=q.querySelector('.boardWrap'),board=wrap.querySelector('.keyboard');
+ dialog.classList.add('matrix-fit');
+ const naturalWidth=parseFloat(board.style.width),naturalHeight=parseFloat(board.style.height);
+ const horizontalSpace=node=>{
+  const css=getComputedStyle(node);
+  return ['paddingLeft','paddingRight','borderLeftWidth','borderRightWidth'].reduce((n,k)=>n+parseFloat(css[k]),0);
+ };
+ dialog.style.width=Math.max(440,Math.ceil(naturalWidth+horizontalSpace(dialog)+horizontalSpace(wrap)+2))+'px';
+ function fitMatrix(){
+  const available=wrap.getBoundingClientRect().width-horizontalSpace(wrap)-1;
+  if(available<=0||!naturalWidth||!naturalHeight)return;
+  const scale=Math.min(1,available/naturalWidth,window.innerHeight*0.55/naturalHeight);
+  board.style.zoom=String(scale);
+ }
+ const observer=new ResizeObserver(fitMatrix);
+ observer.observe(wrap);
+ window.addEventListener('resize',fitMatrix);
+ dialog.addEventListener('close',()=>{
+  observer.disconnect();
+  window.removeEventListener('resize',fitMatrix);
+ },{once:true});
+ fitMatrix();
  q.append(el('p','muted','按住：蓝色 · 已按过：绿色。测试期间屏蔽网页键盘操作，请使用鼠标停止测试；切换布局保留测试记录。'));
  const keys=q.querySelectorAll('.key');
  const encoders=[...q.querySelectorAll('.layout-encoder')].map(b=>{
@@ -890,7 +960,7 @@ async function security(host=null,refresh=render){
  unlock.disabled=setLock.disabled=!device;lock.append(unlock,setLock);
  fileActions(securityPanel('备份与恢复'));
  const protocol=securityPanel('设备与协议');protocol.append(el('p','',device?`UID ${device.uid} · VIA ${device.via} · Vial ${device.version}`:'设备未连接'));
- const exportDefinition=button('导出设备定义 JSON',()=>{requireDevice();return download(device.definition,'vial-definition.json')});exportDefinition.disabled=!device;protocol.append(exportDefinition,el('p','muted','进入 Boot 模式后，请使用对应固件工具刷写。'));
+ protocol.append(el('p','muted','进入 Boot 模式后，请使用对应固件工具刷写。'));
  if(device){try{
   const value=await device.vial(5);if(kb!==device)return;
   status.textContent=value[0]===1?'设备当前已解锁':'设备当前已锁定';const coords=[];

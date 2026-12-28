@@ -31,13 +31,31 @@ export function decodeVilKey(value,codes){
  throw Error('无法识别 VIL 键码：'+value);
 }
 const koFields=['trigger','replacement','layers','trigger_mods','negative_mod_mask','suppressed_mods','options'],repeatFields=['keycode','alt_keycode','allowed_mods','options'];
+// VIL stores decimal UIDs; the device reports hex. The low word is the build date.
+export function checkVilCompatibility(data,device){
+ const rows=data.layout[0].length,cols=data.layout[0][0].length;
+ if(rows!==device.rows||cols!==device.cols||data.layout.length!==device.layers)
+  throw Error(`VIL 层数或矩阵不匹配：文件 ${data.layout.length} 层 ${rows}×${cols}，键盘 ${device.layers} 层 ${device.rows}×${device.cols}`);
+ const model=BigInt('0x'+device.uid)>>32n;
+ if(data.uid!=null&&(BigInt(data.uid)>>32n)!==model)throw Error('VIL 文件与当前键盘型号 UID 不匹配');
+ if(model===0n){
+  const fields=['macro','tap_dance','combo','key_override','alt_repeat_key'];
+  const labels=['宏','Tap Dance','Combo','按键覆盖','替代重复键'];
+  const counts=[device.macroCount,...device.counts];
+  const errors=[];
+  fields.forEach((field,i)=>{
+   const list=data[field]===undefined?[]:data[field];
+   if(!Array.isArray(list))throw Error(labels[i]+' 格式无效');
+   if(list.length!==counts[i])errors.push(`${labels[i]}（文件 ${list.length}，键盘 ${counts[i]}）`);
+  });
+  if(errors.length)throw Error('数量不匹配：'+errors.join('、'));
+ }else if(data.vial_protocol!==undefined&&data.vial_protocol!==device.version)throw Error('VIL 协议版本与键盘不匹配');
+}
 export function vilToSnapshot(data,baseline,codes,encodeActions){
- const next=structuredClone(baseline),rows=data.layout[0].length,cols=data.layout[0][0].length;
- if(rows!==baseline.rows||cols!==baseline.cols||data.layout.length!==baseline.layers)throw Error('VIL 层数或矩阵尺寸与键盘不匹配');
- if(data.uid!==undefined&&BigInt(data.uid)!==BigInt('0x'+baseline.uid))throw Error('VIL 文件与当前键盘 UID 不匹配');
- if(data.vial_protocol!==undefined&&data.vial_protocol!==baseline.version)throw Error('VIL 协议版本与键盘不匹配');
+ checkVilCompatibility(data,{...baseline,macroCount:baseline.macros.length,counts:baseline.dynamic.map(items=>items.length)});
+ const next=structuredClone(baseline);
  const key=v=>decodeVilKey(v,codes);
- next.keymap=data.layout.flat(2).flatMap(v=>{const n=key(v);return [n>>>8,n&255]});
+ next.keymap=data.layout.flat(2).flatMap((v,i)=>{if(v===-1)return [baseline.keymap[2*i],baseline.keymap[2*i+1]];const n=key(v);return [n>>>8,n&255]});
  if(data.layout_options!==undefined)next.layoutOptions=data.layout_options;
  if(data.encoder_layout!==undefined){if(!Array.isArray(data.encoder_layout)||data.encoder_layout.length!==baseline.layers)throw Error('VIL 旋钮层数不匹配');next.encoders=baseline.encoders.map(([l,id,v])=>{const e=data.encoder_layout[l]?.[id];if(e===undefined)return [l,id,v];if(!Array.isArray(e)||e.length!==2)throw Error('VIL 旋钮格式无效');return [l,id,e.map(key)]})}
  if(data.macro!==undefined){if(!Array.isArray(data.macro)||data.macro.length>baseline.macros.length)throw Error('VIL 宏数量不匹配');next.macros=Array.from({length:baseline.macros.length},(_,i)=>encodeActions((data.macro[i]||[]).flatMap(a=>{

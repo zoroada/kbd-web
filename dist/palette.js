@@ -79,13 +79,65 @@ export async function mountPalette(host,ctx){
   const assigned=new Set(functional.flatMap(g=>g[1]));functional.push(['其他',quantum.filter(n=>!assigned.has(n))]);
   section('功能',functional);return;
  }
- if(tab==='Layers'){const f=make('div','key-flow');for(const [base,name] of [['QK_MOMENTARY','MO'],['QK_TO','TO'],['QK_DEF_LAYER','DF'],['QK_TOGGLE_LAYER','TG'],['QK_ONE_SHOT_LAYER','OSL'],['QK_LAYER_TAP_TOGGLE','TT']])for(let i=0;i<layers;i++){const b=key(`${name}(${i})`,codes[base]+i);if(b){b.layerDemo={name,index:i,count:layers};f.append(b)}}body.append(f);return}
+ if(tab==='Layers'){
+  const grid=make('div','function-groups layer-groups');
+  for(const [base,name,title] of [
+   ['QK_MOMENTARY','MO','按住临时切层'],
+   ['QK_TO','TO','直接切换图层'],
+   ['QK_DEF_LAYER','DF','设置默认层'],
+   ['QK_TOGGLE_LAYER','TG','开关指定图层'],
+   ['QK_ONE_SHOT_LAYER','OSL','仅下一键生效'],
+   ['QK_LAYER_TAP_TOGGLE','TT','按住临时切层，连击切换']
+  ]){
+   const section=make('section','function-group'),keys=make('div','key-flow');
+   for(let i=0;i<layers;i++){
+    const b=key(name+'('+i+')',codes[base]+i);
+    if(!b)continue;
+    b.layerDemo={name,index:i,count:layers};
+    keys.append(b);
+   }
+   if(!keys.childElementCount)continue;
+   section.append(make('h4','',name+' · '+title),keys);
+   grid.append(section);
+  }
+  body.append(grid);return;
+ }
  if(['Macro','Tap Dance','Combo','Key Override','Alt Repeat Key'].includes(tab)){const type=tab==='Macro'?'macro':tab==='Tap Dance'?'tap':tab==='Key Override'?'override':tab==='Alt Repeat Key'?'repeat':'combo',grid=make('div','entry-cards');body.append(grid);const loading=make('p','muted','正在后台读取配置…');grid.append(loading);const summaries=await readCards(type);if(disposed||panels.get(tab)!==body)return;grid.replaceChildren();const count=type==='macro'?summaries.length:{tap:tapCount,combo:comboCount,override:overrideCount,repeat:repeatCount}[type];if(!count){grid.append(make('p','muted','当前固件未提供此功能。'));return}
  for(let i=0;i<count;i++){const card=make('div','entry-card'),name=type==='macro'?`M${i}`:type==='tap'?`TD(${i})`:(type==='override'||type==='repeat')?String(i):`Combo ${i}`,main=make('button','entry-main');main.append(make('strong','entry-name',name));const entry=summaries[i];
  if(entry?.demo)main.cardDemo=entry.demo;
  const lines=entry?.lines??entry??[];if(!lines.length)main.append(make('span','entry-empty','N/C'));else{const preview=make('span','entry-preview');lines.forEach(line=>preview.append(make('span','',line)));main.append(preview)}attachKeyHint(main,type==='repeat'?'配置替代重复键的原按键与替代按键。\nConfigure the original key and its alternative repeat key.':type==='override'?'满足修饰键条件时，将触发键替换为另一个按键。点击编辑。\nReplace a trigger key when modifier conditions match. Click to edit.':type==='combo'?'同时按下配置的多个输入键时，触发此组合键的输出动作。点击编辑。\nPress the configured input keys together to trigger the combo output. Click to edit.':bilingualDescription(name,name),name+(lines.length?'\n'+lines.join('\n'):' · 尚未配置'));main.onclick=()=>{if(type==='combo'||type==='override'||type==='repeat'){if(ctx.allowEdit!==false)act(()=>editCard(type,i))}else choose(codes[type==='macro'?'QK_MACRO':'QK_TAP_DANCE']+i);grid.querySelectorAll('.entry-card').forEach(c=>c.classList.remove('selected'));card.classList.add('selected')};const edit=make('button','entry-edit','编辑');edit.setAttribute('aria-label',`编辑 ${name}`);attachKeyHint(edit,`打开 ${name} 的动作配置。\nEdit the actions configured in ${name}.`);edit.onclick=()=>act(()=>editCard(type,i));card.append(main);if(ctx.allowEdit!==false)card.append(edit);grid.append(card)}if(type==='override'){body.append(make('p','muted','Key Override 对整个键盘生效，不需要分配到单独按键。'));flow(['QK_KEY_OVERRIDE_TOGGLE','QK_KEY_OVERRIDE_ON','QK_KEY_OVERRIDE_OFF','KO_TOGG','KO_ON','KO_OFF'],body)}return}
- const groups={Quantum:['KEYCODES_BOOT','KEYCODES_MODIFIERS','KEYCODES_QUANTUM'],Backlight:['KEYCODES_BACKLIGHT'],'App, Media and Mouse':['KEYCODES_MEDIA'],User:['KEYCODES_USER']};let names=(groups[tab]||[]).flatMap(g=>data.groups[g]||[]);flow(names,body);
- if(tab==='User'&&!names.length)flow(Object.keys(codes).filter(n=>/^USER|^QK_KB/.test(n)),body);
+ if(tab==='Backlight'||tab==='App, Media and Mouse'){
+  const lighting=tab==='Backlight';
+  const categories=lighting?[
+   ['单色背光',/^BL_/],
+   ['RGB 开关与调节',/^RGB_(?!M_)/],
+   ['RGB 预设灯效',/^RGB_M_/],
+   ['RGB 矩阵灯光',/^RM_/]
+  ]:[
+   ['扩展功能键',/^KC_F\d+$/],
+   ['电源、亮度与锁定',/^KC_(PWR|SLEP|WAKE|BRIU|BRID|LCAP|LNUM|LSCR)$/],
+   ['编辑与操作',/^KC_(EXEC|HELP|SLCT|STOP|AGIN|UNDO|CUT|COPY|PSTE|FIND)$/],
+   ['应用启动',/^KC_(CALC|MAIL|MSEL|MYCM)$/],
+   ['浏览器导航',/^KC_W(?!H_|AKE)/],
+   ['媒体播放与音量',/^KC_(MPRV|MNXT|MUTE|VOL|_VOL|MSTP|MPLY|MRWD|MFFD|EJCT)/],
+   ['鼠标移动与按键',/^KC_(MS_|BTN)/],
+   ['滚轮与鼠标加速',/^KC_(WH_|ACL)/]
+  ];
+  const grid=make('div','function-groups');
+  const remaining=new Set(lighting?data.groups.KEYCODES_BACKLIGHT:data.groups.KEYCODES_MEDIA);
+  for(const [title,pattern] of [...categories,['其他',/.*/]]){
+   const names=[...remaining].filter(n=>pattern.test(n)&&Number.isInteger(codes[n]));
+   if(!names.length)continue;
+   names.forEach(n=>remaining.delete(n));
+   const section=make('section','function-group');
+   section.append(make('h4','',title));
+   flow(names,section);
+   grid.append(section);
+  }
+  body.append(grid);return;
+ }
+ const names=data.groups.KEYCODES_USER||[];
+ flow(names.length?names:Object.keys(codes).filter(n=>/^USER|^QK_KB/.test(n)),body);
  }
  const titles={'Basic':'基础键','Layers':'图层','Backlight':'背光','App, Media and Mouse':'应用与多媒体','Combo':'组合键','Key Override':'按键覆盖','Alt Repeat Key':'替代重复键','User':'自定义','Macro':'宏'};
  tabs.forEach(tab=>{const b=make('button','',titles[tab]||tab);b.title=tab;b.setAttribute('role','tab');b.onclick=()=>draw(tab);buttons.push(b);nav.append(b)});
