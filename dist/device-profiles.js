@@ -69,8 +69,8 @@ function checkLayer(device, layer) {
 export async function supportsProfiles(device) {
   try {
     // An older firmware may simply echo the request. GET must replace this byte.
-    const reply = await exchange(device, 0, 255);
-    return reply[2] < device.layers;
+    const reply = await device.t.send([command,0,255],{retry:false});
+    return reply.length===32 && reply[0]===command && reply[1]===0 && reply[2]<device.layers;
   } catch { return false; }
 }
 

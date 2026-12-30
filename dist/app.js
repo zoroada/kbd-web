@@ -1,10 +1,10 @@
-import {asciiName,connectionProfiles,supportsProfiles,readProfiles,writeProfiles} from './device-profiles.js?v=3';
+import {asciiName,connectionProfiles,supportsProfiles,readProfiles,writeProfiles} from './device-profiles.js?v=4';
 import {describeCard,cardDemo,describeMacro} from './card-demo.js?v=3';
 import {bindLayerTip} from './layer-tip.js?v=5';
 import {readSleepTime,writeSleepTime} from './sleep-time.js';
 import {ReceiverProtocol,ReceiverTransport} from './receiver.js?v=receiver-boot-7';
 const mountEcCalibration=async(host,...args)=>{
- const view=await import('./ec-calibration.js?v=ui6');
+ const view=await import('./ec-calibration.js?v=ui13');
  if(host.isConnected)return view.mountEcCalibration(host,...args);
 };
 import {checkVilCompatibility,parseVil,stringifyVil,vilToSnapshot,snapshotToVil} from './vil-file.js?v=73';
@@ -26,7 +26,7 @@ import {parseLayout,keyShape,keyRectangles,layoutBounds,parseLayoutFile,layoutCh
 import {mountPalette,keyTone} from './palette.js?v=map3';
 // SPDX-License-Identifier: GPL-2.0-or-later
 import {createLabeler,encoderDirection} from './key-labels.js';
-import {Transport,Keyboard,integer,u16,read16} from './protocol.js?v=perf5';
+import {Transport,Keyboard,integer,u16,read16} from './protocol.js?v=perf6';
 const $=s=>document.querySelector(s), el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
 let userKeys=[],bootDevice=null;
 let receiver=null,receiverInfo=null;
@@ -531,6 +531,18 @@ function drawBoard(p,test=false,preview=false,adc=false,vil=null){
 function pointLabel(key){
  return !key?'':key.encoder?'旋钮 '+(key.row+1)+' · '+encoderDirection(key.col):'点位　'+key.row+' 行 · '+key.col+' 列';
 }
+// Queue one background probe at a time so user commands can run between probes.
+function checkOption(device,id){
+ device.optionChecks??=new Map();
+ if(!device.optionChecks.has(id)){
+  const probe=()=>id==='profiles'?supportsProfiles(device):hasOption(device,id);
+  const background=[11,13,'profiles'].includes(id);
+  const result=background?(device.probeQueue??Promise.resolve()).then(probe):probe();
+  if(background)device.probeQueue=result.catch(()=>false);
+  device.optionChecks.set(id,result);
+ }
+ return device.optionChecks.get(id);
+}
 // Probe only GET commands. An unsupported command may echo the entire request.
 async function hasOption(device,id){
  if(id===3)return ['vialrgb','qmk_rgblight','qmk_backlight','qmk_backlight_rgblight'].includes(device.definition.lighting);
@@ -612,17 +624,14 @@ async function keymap(){
   trigger.setAttribute('aria-haspopup','dialog');
   addIcon(trigger,id);
   trigger.hidden=true;
-  kb.optionChecks??=new Map();
-  if(!kb.optionChecks.has(id))kb.optionChecks.set(id,hasOption(kb,id));
-  kb.optionChecks.get(id).then(supported=>{trigger.hidden=!supported});
+  checkOption(kb,id).then(supported=>{trigger.hidden=!supported});
   options.append(trigger);
  }
  const profiles=button('设备名称定义',()=>openDeviceOptions('设备名称定义',mountProfiles));
  profiles.setAttribute('aria-haspopup','dialog');
  addIcon(profiles,'profiles');
  profiles.hidden=true;
- if(!kb.optionChecks.has('profiles'))kb.optionChecks.set('profiles',supportsProfiles(kb));
- kb.optionChecks.get('profiles').then(supported=>{profiles.hidden=!supported});
+ checkOption(kb,'profiles').then(supported=>{profiles.hidden=!supported});
  options.append(profiles);
  const safety=button('文件备份',()=>openSecurity('文件备份'));
  const boot=button('进入 Boot 模式',()=>openDeviceOptions('进入 Boot 模式',(host,device)=>{

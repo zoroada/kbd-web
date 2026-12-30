@@ -1,4 +1,4 @@
-import {openPeakTest} from './ec-peak.js?v=peak-ui-11';
+import {openPeakTest} from './ec-peak.js?v=peak-ui-18';
 import {EcProtocol,normalizeAdc} from './ec-protocol.js?v=live-id6-7';
 import {parseLayout,visibleLayout,layoutBounds,keyShape} from './layout.js?v=compound-keys-2';
 export function parseAdcJson(text,rows,cols) {
