@@ -1,0 +1,9 @@
+.ec-key-test-dialog .adc-wave{display:block;width:100%;height:190px;box-sizing:border-box;background:var(--pk-bg);border-radius:12px;margin:14px 0}
+.wave-tools:not([hidden]){display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.ec-key-test-dialog .wave-tools button{padding:5px 10px}
+.wave-tools button[aria-pressed=true]{background:var(--pk-blue);color:var(--pk-bg)}
+.wave-tools input{flex:1;min-width:90px;accent-color:var(--pk-blue)}
+.adc-wave.pannable{touch-action:none;cursor:grab}
+.adc-wave.pannable:active{cursor:grabbing}
+.peak-head .peak-rate{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--pk-muted)}
+.peak-rate select{width:96px;padding:5px 8px;font:inherit;border-radius:8px;cursor:pointer}

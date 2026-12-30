@@ -926,12 +926,3 @@ body .layout-grid .layout-choice select:not([multiple]){width:100%;max-width:non
 
 .device-profiles .profile-restart-note{margin:12px 0 0;color:#c62828;font-size:16px;font-weight:700;line-height:1.55}
 :root[data-theme=dark] .device-profiles .profile-restart-note{color:#ff9393}
-.ec-key-test-dialog .adc-wave{display:block;width:100%;height:clamp(130px,21vh,190px);background:var(--pk-bg);border-radius:12px;margin:14px 0}
-.wave-tools:not([hidden]){display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.ec-key-test-dialog .wave-tools button{padding:5px 10px}
-.wave-tools button[aria-pressed=true]{background:var(--pk-blue);color:var(--pk-bg)}
-.wave-tools input{flex:1;min-width:90px;accent-color:var(--pk-blue)}
-.adc-wave.pannable{touch-action:none;cursor:grab}
-.adc-wave.pannable:active{cursor:grabbing}
-.peak-head .peak-rate{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--pk-muted)}
-.peak-rate select{width:auto;padding:5px 8px;font:inherit;border-radius:8px;cursor:pointer}
