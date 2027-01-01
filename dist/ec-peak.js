@@ -1,4 +1,4 @@
-import {adcWave} from './adc-wave.js?v=5';
+import {adcWave} from './adc-wave.js?v=6';
 let sampleInterval=100;
 // GET custom ID 6 returns the selected key's averaged live ADC, int16 LE.
 export async function readPeak(api,row,col){

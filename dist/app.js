@@ -4,7 +4,7 @@ import {bindLayerTip} from './layer-tip.js?v=5';
 import {readSleepTime,writeSleepTime} from './sleep-time.js';
 import {ReceiverProtocol,ReceiverTransport} from './receiver.js?v=receiver-boot-7';
 const mountEcCalibration=async(host,...args)=>{
- const view=await import('./ec-calibration.js?v=ui13');
+ const view=await import('./ec-calibration.js?v=ui14');
  if(host.isConnected)return view.mountEcCalibration(host,...args);
 };
 import {checkVilCompatibility,parseVil,stringifyVil,vilToSnapshot,snapshotToVil} from './vil-file.js?v=73';
